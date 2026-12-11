@@ -16,7 +16,6 @@ function findHelper(app) {
     process.resourcesPath && path.join(process.resourcesPath, EXE),
     process.env.CARGO_TARGET_DIR && path.join(process.env.CARGO_TARGET_DIR, 'release', EXE),
     process.env.CARGO_TARGET_DIR && path.join(process.env.CARGO_TARGET_DIR, 'debug', EXE),
-    process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, '3oz-build', 'release', EXE),
     path.join(app.getAppPath(), '..', 'core', 'target', 'release', EXE),
     path.join(app.getAppPath(), '..', 'core', 'target', 'debug', EXE),
   ];

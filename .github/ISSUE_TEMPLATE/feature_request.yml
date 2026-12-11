@@ -1,0 +1,16 @@
+name: Idea
+description: Suggest something MINNOWS could do.
+labels: [idea]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you're trying to do
+      description: The task or problem, in your own words.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: How MINNOWS could help. MINNOWS stays a small window for Muse, so ideas that need a server or an account may fit better elsewhere.

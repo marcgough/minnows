@@ -10,4 +10,4 @@ exactly.
 - `minnows-logo-horizontal.svg`, `minnows-wordmark-tagline.svg`: the logo for
   other uses.
 
-`make-title-bar.py` is the script that wrote `ui/bar.html` and `ui/fish.svg` from the header file. Run it from a folder that also holds `minnows-header.svg`, the two fonts in `ui/fonts` and the Material Icons and Font Awesome 4.7 font files, with the repo folder as its one argument.
+`make-title-bar.py` is the script that writes `ui/bar.html` and `ui/fish.svg` from the header file. The buttons are listed in its `specs`. How to run it, and where to get the fonts it needs, is in [docs/DEVELOPING.md](../docs/DEVELOPING.md#the-title-bar).

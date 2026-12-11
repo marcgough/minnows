@@ -335,8 +335,9 @@ impl Drop for Client {
 }
 
 /// End-to-end check with the real `sftp` and `ssh` programs that ship with
-/// Windows. Skipped if they are not installed.
-#[cfg(test)]
+/// Windows. Skipped if they are not installed. Windows only: the listed
+/// commands are `cmd` and a batch file, as they are for Windows users.
+#[cfg(all(test, windows))]
 mod tests {
     use super::*;
 

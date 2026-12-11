@@ -53,7 +53,6 @@ specs = [
     ("local", "Computer Access", "MaterialIcons.ttf", 0xE2C7, "Computer Access: let Muse reach folders on this PC", "Files", None),
     ("tailscale", "Tailscale", "FontAwesome.ttf", 0xF0E8, "Connect this PC to your Tailscale network", "Back", 0xF060),
     ("screenshots", "Screenshots", "FontAwesome.ttf", 0xF030, "Let Muse take a screenshot of this PC", "Refresh", 0xF079),
-    ("pin", "Pin", "FontAwesome.ttf", 0xF08D, "Keep MINNOWS above your other windows", "Pin", None),
 ]
 mont = TTFont("Montserrat-SemiBold.ttf"); cmap = mont.getBestCmap(); hmtx = mont["hmtx"]
 def width(text): return sum(hmtx[cmap[ord(c)]][0] / 1000 * 7 + 0.28 for c in text)
@@ -82,7 +81,7 @@ for k, (bid, label, font, code, tip, model, old_code) in enumerate(specs):
     label_at[label] = (ix + to_label, t["label_y"])
     after = t["lead"] if k == len(specs) - 1 else t["after"]
     edges.append(label_at[label][0] + width(label) + after)
-seps = edges[:4]
+seps = edges[:len(specs)]  # a rule before each function, none after the last
 
 # Positions go in the style sheet, not in style="" attributes: the app's
 # content security policy blocks inline style attributes.
@@ -199,14 +198,12 @@ html = f'''<!doctype html>
   // Every action answers with what is switched on, so the bar can show it.
   const show = (state) => {{
     if (!state) return;
-    document.getElementById('pin').classList.toggle('on', state.pinned);
-    document.getElementById('pin').setAttribute('aria-pressed', state.pinned);
     document.getElementById('local').classList.toggle('live', state.sharing);
     for (const id of ['tailscale', 'screenshots']) {{
       document.getElementById(id).classList.toggle('live', state[id]);
     }}
   }};
-  for (const id of ['local', 'tailscale', 'screenshots', 'pin', 'min', 'max', 'close']) {{
+  for (const id of ['local', 'tailscale', 'screenshots', 'min', 'max', 'close']) {{
     document.getElementById(id).addEventListener('click', () => send(id).then(show));
   }}
   const check = () => send('state').then(show).catch(() => {{}});

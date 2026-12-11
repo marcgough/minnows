@@ -12,7 +12,7 @@ mod local_access;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use tauri::{
-    menu::{Menu, MenuItem},
+    menu::{CheckMenuItem, Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     webview::WebviewBuilder,
     window::WindowBuilder,
@@ -69,12 +69,6 @@ async fn bar_action(webview: tauri::Webview, action: String) -> Result<BarState,
     let window = webview.window();
     let app = webview.app_handle();
     let _ = match action.as_str() {
-        // Keep MINNOWS above other windows, or stop doing so.
-        "pin" => {
-            let pinned = !PINNED.load(Ordering::Relaxed);
-            PINNED.store(pinned, Ordering::Relaxed);
-            window.set_always_on_top(pinned)
-        }
         // Step the user through connecting Tailscale or turning on screenshots.
         "tailscale" | "screenshots" => {
             local_access::open_guide(app, &action);
@@ -99,7 +93,6 @@ async fn bar_action(webview: tauri::Webview, action: String) -> Result<BarState,
     };
     let lights = local_access::lights(app).await;
     Ok(BarState {
-        pinned: PINNED.load(Ordering::Relaxed),
         sharing: lights.access,
         tailscale: lights.tailscale,
         screenshots: lights.screenshots,
@@ -109,7 +102,6 @@ async fn bar_action(webview: tauri::Webview, action: String) -> Result<BarState,
 /// What the title bar shows as switched on.
 #[derive(serde::Serialize)]
 struct BarState {
-    pinned: bool,
     /// Green light on Computer Access: it is on and Muse can reach it.
     sharing: bool,
     /// Green light on Tailscale: this PC is connected to its Tailscale network.
@@ -250,11 +242,13 @@ fn main() {
             layout(&window);
 
             let open = MenuItem::with_id(app, "open", "Open MINNOWS", true, None::<&str>)?;
+            // Keep MINNOWS above other windows. It starts off each time.
+            let pin = CheckMenuItem::with_id(app, "pin", "Keep on top", true, false, None::<&str>)?;
             let reload = MenuItem::with_id(app, "reload", "Reload", true, None::<&str>)?;
             let home = MenuItem::with_id(app, "home", "Back to start page", true, None::<&str>)?;
             let local = MenuItem::with_id(app, "local", "Computer Access...", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&open, &reload, &home, &local, &quit])?;
+            let menu = Menu::with_items(app, &[&open, &pin, &reload, &home, &local, &quit])?;
 
             let mut tray = TrayIconBuilder::with_id("tray")
                 .tooltip("MINNOWS")
@@ -262,6 +256,13 @@ fn main() {
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id().as_ref() {
                     "open" => show_main(app),
+                    "pin" => {
+                        let pinned = !PINNED.load(Ordering::Relaxed);
+                        PINNED.store(pinned, Ordering::Relaxed);
+                        if let Some(w) = app.get_window(MAIN) {
+                            let _ = w.set_always_on_top(pinned);
+                        }
+                    }
                     "reload" => {
                         if let Some(w) = app.get_webview(SITE) {
                             let _ = w.eval("window.location.reload()");

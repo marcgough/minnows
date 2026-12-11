@@ -209,11 +209,10 @@ function showApproval(show) {
   }
 }
 
-// What the title bar's lights show. With no helper, only Pin can be on.
+// What the title bar's lights show. With no helper, none are on.
 async function barState() {
   const lights = await core.call('lights').catch(() => null);
   return {
-    pinned,
     sharing: Boolean(lights && lights.access),
     tailscale: Boolean(lights && lights.tailscale),
     screenshots: Boolean(lights && lights.screenshots),
@@ -231,10 +230,6 @@ function start(file, args = []) {
 // The title bar's buttons.
 async function barAction(action) {
   switch (action) {
-    case 'pin':
-      pinned = !pinned;
-      win.setAlwaysOnTop(pinned);
-      break;
     case 'min':
       win.minimize();
       break;
@@ -353,6 +348,12 @@ function createTray() {
   tray.setToolTip('MINNOWS');
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Open MINNOWS', click: showMain },
+    {
+      label: 'Keep on top',
+      type: 'checkbox',
+      checked: pinned,
+      click: (item) => { pinned = item.checked; win.setAlwaysOnTop(pinned); },
+    },
     { label: 'Reload', click: () => site.webContents.reload() },
     { label: 'Back to start page', click: () => { site.webContents.loadURL(HOME_URL); showMain(); } },
     { type: 'separator' },

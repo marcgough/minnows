@@ -7,6 +7,17 @@ Home: <https://minnows.dev>
 affiliated with, endorsed by or sponsored by Meta. "Muse" and "Meta" are
 trademarks of their owner and are used here only to say what the app works with.
 
+## Download
+
+- **Windows 10 and 11:** the installer from the
+  [latest release](https://github.com/marcgough/minnows/releases/latest).
+- **Linux (preview):** an AppImage or a `.deb` from the
+  [Linux releases](https://github.com/marcgough/minnows/releases?q=linux).
+  Tested on Ubuntu 24.04 with X11.
+
+The installers are not code-signed yet. On Windows, SmartScreen may say
+"Windows protected your PC": click **More info**, then **Run anyway**.
+
 ## What it does
 
 MINNOWS opens the Muse website in its own desktop window, so it behaves like an
@@ -14,9 +25,11 @@ app instead of a browser tab.
 
 - Its own window, taskbar entry and tray icon
 - Closing the window keeps it running in the tray (Quit is in the tray menu)
+- Keep on top, in the tray menu
 - `Alt+Shift+Space` shows or hides the window from anywhere
 - Only one copy runs; opening it again brings the first one forward
 - You stay signed in between launches
+- Links open in your usual browser; Muse's own sign-in stays in the app
 
 ## Sign-in and privacy
 
@@ -24,8 +37,9 @@ app instead of a browser tab.
   as you would in a browser.
 - MINNOWS never sees, reads or stores your password.
 - Your sign-in cookies stay on your PC, in the app's own browser profile
-  (`%LOCALAPPDATA%\dev.minnows.desktop`). Settings from the first releases,
-  made under the name 3oz, are moved there automatically.
+  (`%LOCALAPPDATA%\dev.minnows.desktop` on Windows, `~/.config` on Linux).
+  Settings from the first Windows releases, made under the name 3oz, are moved
+  there automatically.
 - MINNOWS collects nothing and sends nothing anywhere. It has no server.
 - The website is given no access to the app's own commands or to your files.
   Computer Access (below) is separate, off by default, and controlled only from
@@ -56,7 +70,8 @@ tray menu. Setup is three steps:
   argument, and the folder. It cannot be answered from the chat. No answer in
   two minutes means no, and a refused request is not asked again straight away.
 - **Screenshots, if you turn them on.** `ssh <address> screenshot` returns a
-  PNG of the screen. Off by default; MINNOWS keeps no copy.
+  PNG of the screen. Off by default; MINNOWS keeps no copy. Windows only for
+  now.
 - **Only folders you add.** Nothing else on the PC has a path. Shortcuts and
   links inside a shared folder cannot lead outside it.
 - **Read only unless you say otherwise.** Per folder, you can allow adding and
@@ -86,18 +101,30 @@ Not built yet: sharing an email program, running Computer Access as a separate
 limited Windows user, and Windows notifications for approvals.
 
 Windows may ask once whether to let MINNOWS accept connections; that is the
-firewall prompt for this feature.
+firewall prompt for this feature. On Linux, sign in to Tailscale with
+`sudo tailscale up`.
 
 ## Status
 
-Early. So far: the window, tray, hotkey, single-instance behaviour and Computer
-Access. Planned next: desktop notifications, start with Windows, a signed
-installer and automatic updates.
+Early. Working: the window, tray, hotkey, single-instance behaviour, links and
+sign-in, and Computer Access, on Windows and (as a preview) Linux. Planned
+next: desktop notifications, start with Windows, signed installers and
+automatic updates. See [CHANGELOG.md](CHANGELOG.md) for what changed in each
+release.
 
-## Build it yourself
+## Building on MINNOWS
 
-You need [Rust](https://rustup.rs), [Node.js](https://nodejs.org) and
-[pnpm](https://pnpm.io). Windows 11 already includes WebView2.
+MINNOWS is open source and contributions are welcome.
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how it is built: the Windows
+  (Tauri) and Linux (Electron) apps, the shared pages, and the Computer Access
+  engine.
+- [docs/DEVELOPING.md](docs/DEVELOPING.md): building, running and testing
+  both apps, and regenerating the title bar.
+- [docs/RELEASING.md](docs/RELEASING.md): how releases are made.
+- [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+
+Quick start for the Windows app (needs Rust, Node.js and pnpm):
 
 ```powershell
 pnpm install
@@ -105,19 +132,6 @@ pnpm install
 
 ```powershell
 pnpm dev
-```
-
-```powershell
-pnpm build
-```
-
-The installer is written to `src-tauri\target\release\bundle\nsis`.
-
-To run the tests (the end-to-end one uses the `sftp` and `ssh` programs that
-come with Windows):
-
-```powershell
-cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
 ## Security

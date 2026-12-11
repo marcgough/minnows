@@ -25,7 +25,7 @@
   .word text { fill: var(--ink); }
   .name { font-family: "Prompt SB"; font-size: 20.378px; letter-spacing: 0.0755em; }
   .tag { font-family: "Montserrat SB"; font-size: 4.6234px; letter-spacing: 0.06em; }
-  .funcs { width: 928.731px; height: 72px; }
+  .funcs { width: 832.857px; height: 72px; }
   .rules path { stroke: var(--ink); stroke-width: 0.5; shape-rendering: crispEdges; }
 
   /* One function of the app. No change when pointed at. */
@@ -46,7 +46,6 @@
   #local { left: 318.142px; width: 214.269px; }
   #tailscale { left: 532.41px; width: 140.072px; }
   #screenshots { left: 672.483px; width: 160.374px; }
-  #pin { left: 832.857px; width: 95.874px; }
   #min { right: 93.154px; width: 46.211px; }
   #max { right: 47.215px; width: 45.94px; }
   #close { right: 0px; width: 47.215px; }
@@ -55,7 +54,7 @@
 
   /* When the window is too narrow for everything, the name goes and the
      functions move up beside the fish. */
-  @media (max-width: 1076px) {
+  @media (max-width: 980px) {
     .word { display: none; }
     .funcs { transform: translateX(-234.142px); }
   }
@@ -68,11 +67,10 @@
     <text transform="translate(174.709 489.335) scale(1 -1)" class="tag">BRINGS MUSE TO WINDOWS &amp; LINUX</text>
   </g></svg>
   <div class="funcs">
-    <svg class="rules" viewBox="124.51 -521.016 501.601 38.887" width="928.731" height="72" aria-hidden="true"><g transform="scale(1 -1)"><path d="M 296.336,506.174 L 296.336,496.43"/><path d="M 412.06100000000004,506.174 L 412.06100000000004,496.43"/><path d="M 487.71314285714294,506.174 L 487.71314285714294,496.43"/><path d="M 574.3301428571428,506.174 L 574.3301428571428,496.43"/></g></svg>
+    <svg class="rules" viewBox="124.51 -521.016 449.82 38.887" width="832.857" height="72" aria-hidden="true"><g transform="scale(1 -1)"><path d="M 296.336,506.174 L 296.336,496.43"/><path d="M 412.06100000000004,506.174 L 412.06100000000004,496.43"/><path d="M 487.71314285714294,506.174 L 487.71314285714294,496.43"/></g></svg>
     <button class="fn" id="local" title="Computer Access: let Muse reach folders on this PC"><svg viewBox="296.336 -521.016 115.725 38.887" width="214.269" height="72" aria-hidden="true"><g transform="scale(1 -1)"><path transform="translate(307.633 495.501) scale(0.022656)" d="M213 427 256 384H427Q444 384 456.5 371.0Q469 358 469 341V128Q469 111 456.5 98.0Q444 85 427 85H85Q68 85 55.5 98.0Q43 111 43 128V384Q43 401 55.5 414.0Q68 427 85 427Z"/><circle class="light" cx="318.759" cy="505.475" r="1.9"/><text transform="translate(326.595 498.625) scale(1 -1)" class="label">Computer Access</text></g></svg></button>
     <button class="fn" id="tailscale" title="Connect this PC to your Tailscale network"><svg viewBox="412.061 -521.016 75.652 38.887" width="140.072" height="72" aria-hidden="true"><g transform="scale(1 -1)"><path transform="translate(424.5540000000001 497.573) scale(0.006473)" d="M1792 288V-32Q1792 -72 1764.0 -100.0Q1736 -128 1696 -128H1376Q1336 -128 1308.0 -100.0Q1280 -72 1280 -32V288Q1280 328 1308.0 356.0Q1336 384 1376 384H1472V576H960V384H1056Q1096 384 1124.0 356.0Q1152 328 1152 288V-32Q1152 -72 1124.0 -100.0Q1096 -128 1056 -128H736Q696 -128 668.0 -100.0Q640 -72 640 -32V288Q640 328 668.0 356.0Q696 384 736 384H832V576H320V384H416Q456 384 484.0 356.0Q512 328 512 288V-32Q512 -72 484.0 -100.0Q456 -128 416 -128H96Q56 -128 28.0 -100.0Q0 -72 0 -32V288Q0 328 28.0 356.0Q56 384 96 384H192V576Q192 628 230.0 666.0Q268 704 320 704H832V896H736Q696 896 668.0 924.0Q640 952 640 992V1312Q640 1352 668.0 1380.0Q696 1408 736 1408H1056Q1096 1408 1124.0 1380.0Q1152 1352 1152 1312V992Q1152 952 1124.0 924.0Q1096 896 1056 896H960V704H1472Q1524 704 1562.0 666.0Q1600 628 1600 576V384H1696Q1736 384 1764.0 356.0Q1792 328 1792 288Z"/><circle class="light" cx="436.654" cy="506.987" r="1.9"/><text transform="translate(441.8931428571429 498.73) scale(1 -1)" class="label">Tailscale</text></g></svg></button>
     <button class="fn" id="screenshots" title="Let Muse take a screenshot of this PC"><svg viewBox="487.713 -521.016 86.617 38.887" width="160.374" height="72" aria-hidden="true"><g transform="scale(1 -1)"><path transform="translate(498.95514285714296 497.573) scale(0.006473)" d="M756.5 779.5Q841 864 960.0 864.0Q1079 864 1163.5 779.5Q1248 695 1248.0 576.0Q1248 457 1163.5 372.5Q1079 288 960.0 288.0Q841 288 756.5 372.5Q672 457 672.0 576.0Q672 695 756.5 779.5ZM1664 1280Q1770 1280 1845.0 1205.0Q1920 1130 1920 1024V128Q1920 22 1845.0 -53.0Q1770 -128 1664 -128H256Q150 -128 75.0 -53.0Q0 22 0 128V1024Q0 1130 75.0 1205.0Q150 1280 256 1280H480L531 1416Q550 1465 600.5 1500.5Q651 1536 704 1536H1216Q1269 1536 1319.5 1500.5Q1370 1465 1389 1416L1440 1280ZM643.5 259.5Q775 128 960.0 128.0Q1145 128 1276.5 259.5Q1408 391 1408.0 576.0Q1408 761 1276.5 892.5Q1145 1024 960.0 1024.0Q775 1024 643.5 892.5Q512 761 512.0 576.0Q512 391 643.5 259.5Z"/><circle class="light" cx="511.884" cy="507.816" r="1.9"/><text transform="translate(515.6071428571429 498.705) scale(1 -1)" class="label">Screenshots</text></g></svg></button>
-    <button class="fn" id="pin" title="Keep MINNOWS above your other windows"><svg viewBox="574.33 -521.016 51.781 38.887" width="95.874" height="72" aria-hidden="true"><g transform="scale(1 -1)"><path transform="translate(586.8231428571428 497.573) scale(0.006473)" d="M480 672V1120Q480 1134 471.0 1143.0Q462 1152 448.0 1152.0Q434 1152 425.0 1143.0Q416 1134 416 1120V672Q416 658 425.0 649.0Q434 640 448.0 640.0Q462 640 471.0 649.0Q480 658 480 672ZM1152 320Q1152 294 1133.0 275.0Q1114 256 1088 256H659L608 -227Q606 -239 597.5 -247.5Q589 -256 577 -256H576Q549 -256 544 -229L468 256H64Q38 256 19.0 275.0Q0 294 0 320Q0 443 78.5 541.5Q157 640 256 640V1152Q204 1152 166.0 1190.0Q128 1228 128.0 1280.0Q128 1332 166.0 1370.0Q204 1408 256 1408H896Q948 1408 986.0 1370.0Q1024 1332 1024.0 1280.0Q1024 1228 986.0 1190.0Q948 1152 896 1152V640Q995 640 1073.5 541.5Q1152 443 1152 320Z"/><text transform="translate(600.8781428571428 498.6) scale(1 -1)" class="label">Pin</text></g></svg></button>
   </div>
     <button class="win" id="min" aria-label="Minimise"><svg viewBox="645.33 -521.016 24.958 30.245" width="46.211" height="56" aria-hidden="true"><g transform="scale(1 -1)"><text transform="translate(654.499 505.427) scale(1 -1)" class="under">_</text></g></svg></button>
     <button class="win" id="max" aria-label="Maximise"><svg viewBox="670.288 -521.016 24.812 30.245" width="45.94" height="56" aria-hidden="true"><g transform="scale(1 -1)"><rect x="679.7040000000001" y="502.894" width="6.126" height="6.062" rx="0.8574"/></g></svg></button>
@@ -82,14 +80,12 @@
   // Every action answers with what is switched on, so the bar can show it.
   const show = (state) => {
     if (!state) return;
-    document.getElementById('pin').classList.toggle('on', state.pinned);
-    document.getElementById('pin').setAttribute('aria-pressed', state.pinned);
     document.getElementById('local').classList.toggle('live', state.sharing);
     for (const id of ['tailscale', 'screenshots']) {
       document.getElementById(id).classList.toggle('live', state[id]);
     }
   };
-  for (const id of ['local', 'tailscale', 'screenshots', 'pin', 'min', 'max', 'close']) {
+  for (const id of ['local', 'tailscale', 'screenshots', 'min', 'max', 'close']) {
     document.getElementById(id).addEventListener('click', () => send(id).then(show));
   }
   const check = () => send('state').then(show).catch(() => {});

@@ -13,6 +13,9 @@ src-tauri/icons/ios/
 .claude/
 .wrangler/
 
+# Build output.
+core/target/
+
 # Electron build output.
 electron/dist/
 electron/build/core/
