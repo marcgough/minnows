@@ -1,0 +1,15 @@
+<?xml version="1.0" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<!--Generator: Xara Designer (www.xara.com), SVG filter version: 6,5,0,13-->
+<svg fill="none" fill-rule="evenodd" stroke="black" stroke-linejoin="bevel" stroke-miterlimit="10" font-family="Times New Roman" font-size="16" style="font-variant-ligatures:none" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" version="1.1" overflow="visible" width="369.69pt" height="83.936pt" viewBox="115.349 -342.861 369.69 83.936">
+ <defs>
+  <style type="text/css">@import url('https://themes.googleusercontent.com/fonts/css?family=Montserrat:600');
+@import url('https://themes.googleusercontent.com/fonts/css?family=Open Sans:600');
+@import url('https://themes.googleusercontent.com/fonts/css?family=Prompt:600');</style>
+ </defs>
+ <g id="Layer 1" transform="scale(1 -1)" stroke-width="0.501">
+  <rect x="-41.968" y="-184.845" width="83.936" height="369.69" rx="11.8704" ry="11.8704" transform="translate(300.195 300.894) rotate(90)" stroke-linejoin="miter" stroke-width="1.081" fill="#f2f2f0" stroke="none" stroke-miterlimit="4"/>
+  <text xml:space="preserve" transform="translate(221.443 294.656) scale(1 -1)" kerning="auto" font-size="44.076" font-family="Prompt SemiBold" letter-spacing="0.09em" stroke-linejoin="miter" stroke-linecap="round" stroke="none" fill="#000000" stroke-width="1.564"><tspan x="0" y="0">MINNOWS</tspan></text>
+  <text xml:space="preserve" transform="translate(231.052 277.95) scale(1 -1)" kerning="auto" font-size="10" font-family="Montserrat SemiBold" letter-spacing="0.06em" stroke-linejoin="miter" stroke-linecap="round" stroke="none" fill="#000000" stroke-width="2.6"><tspan x="0" y="0" style="font-variant: small-caps">BRINGS MUSE TO WINDOWS &amp; LINUX</tspan></text>
+ </g>
+</svg>

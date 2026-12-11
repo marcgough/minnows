@@ -1,0 +1,40 @@
+name: Release
+
+# Push a tag such as v0.1.0 to build the Windows installer and attach it to a
+# draft release. Check the draft on GitHub, then publish it.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust toolchain from rust-toolchain.toml
+        run: rustup show
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save @tauri-apps/cli@2
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tauriScript: npx tauri
+          tagName: ${{ github.ref_name }}
+          releaseName: MINNOWS ${{ github.ref_name }}
+          releaseBody: |
+            MINNOWS for Windows 10 and 11. Download `MINNOWS_*_x64-setup.exe` below and run it.
+
+            The installer is not code-signed yet, so Windows SmartScreen may say "Windows protected your PC". Click **More info**, then **Run anyway**.
+
+            Unofficial: not made by, affiliated with or endorsed by Meta.
+          releaseDraft: true
+          prerelease: false

@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "bar",
+  "description": "What MINNOWS's own title bar may do: its window buttons and opening Computer Access and the setup guide. It is granted to the title bar view only, not to the website view beside it.",
+  "local": true,
+  "webviews": ["bar"],
+  "permissions": ["allow-bar-action"]
+}

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-ap-answer"
+description = "Enables the ap_answer command without any pre-configured scope."
+commands.allow = ["ap_answer"]
+
+[[permission]]
+identifier = "deny-ap-answer"
+description = "Denies the ap_answer command without any pre-configured scope."
+commands.deny = ["ap_answer"]

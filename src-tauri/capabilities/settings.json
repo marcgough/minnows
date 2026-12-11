@@ -1,0 +1,24 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "settings",
+  "description": "What MINNOWS's own Computer Access window may do. The Muse website window has no capability, so it can call nothing.",
+  "local": true,
+  "windows": ["settings"],
+  "permissions": [
+    "allow-la-status",
+    "allow-la-set-enabled",
+    "allow-la-add-folder",
+    "allow-la-remove-folder",
+    "allow-la-set-writable",
+    "allow-la-add-key",
+    "allow-la-remove-key",
+    "allow-la-add-command",
+    "allow-la-remove-command",
+    "allow-la-set-command-tier",
+    "allow-la-set-screenshots",
+    "allow-la-set-every-time",
+    "allow-la-forget-session",
+    "allow-la-open-log",
+    "allow-la-guide-open"
+  ]
+}

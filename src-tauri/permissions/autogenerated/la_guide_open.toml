@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-la-guide-open"
+description = "Enables the la_guide_open command without any pre-configured scope."
+commands.allow = ["la_guide_open"]
+
+[[permission]]
+identifier = "deny-la-guide-open"
+description = "Denies the la_guide_open command without any pre-configured scope."
+commands.deny = ["la_guide_open"]

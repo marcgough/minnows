@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MINNOWS setup</title>
+    <style>
+      /* The same look as the Computer Access window (settings.html). */
+      :root {
+        --bg: #f2f2f0; --ink: #000000; --soft: #6b6f76; --line: #e2ded4;
+        --card: #ffffff; --ok: #1f7a4d; --light: #22b04b; --bad: #b3261e;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; }
+      body {
+        font: 14px/1.5 "Segoe UI", system-ui, sans-serif;
+        background: var(--bg); color: var(--ink); padding: 22px 24px 32px;
+      }
+      h1 { font-size: 20px; margin: 0 0 4px; }
+      h2 { font-size: 15px; margin: 0; }
+      p { margin: 0 0 10px; }
+      .soft { color: var(--soft); }
+      .small { font-size: 12.5px; }
+      section {
+        background: var(--card); border: 1px solid var(--line);
+        border-radius: 10px; padding: 16px; margin-top: 14px;
+      }
+      button {
+        font: inherit; padding: 6px 12px; border-radius: 7px; cursor: pointer;
+        border: 1px solid var(--ink); background: var(--ink); color: #fff;
+      }
+      button.plain { background: transparent; color: var(--ink); border-color: var(--line); }
+      button:focus-visible, input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+      .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+      .grow { flex: 1; min-width: 0; }
+
+      /* The line at the top: the same green light as on the title bar. */
+      .status { display: flex; align-items: center; gap: 12px; }
+      .dot { width: 12px; height: 12px; border-radius: 50%; background: #c9c5bb; flex: none; }
+      .status.live .dot { background: var(--light); }
+      .status strong { display: block; font-size: 15px; }
+
+      /* A numbered step. The number turns into a tick when the step is done. */
+      .step { display: grid; grid-template-columns: 30px 1fr; column-gap: 12px; }
+      .num {
+        width: 30px; height: 30px; border-radius: 50%; grid-row: 1 / span 2;
+        display: flex; align-items: center; justify-content: center;
+        font-weight: 600; border: 2px solid var(--ink); background: #fff;
+      }
+      .step.done .num { background: var(--ok); border-color: var(--ok); color: #fff; }
+      .step .head { min-height: 30px; display: flex; align-items: center; }
+      .step .body { grid-column: 2; margin-top: 4px; }
+      .step.wait { opacity: 0.55; }
+      .step.done .body button { display: none; }
+      .step.done .body .keep { display: inline-block; }
+      .mono { font-family: Consolas, monospace; }
+      label.choice { display: flex; gap: 8px; align-items: flex-start; padding: 4px 0; cursor: pointer; }
+      label.choice input { margin-top: 4px; accent-color: var(--ink); }
+      .about { background: transparent; border: 0; padding: 0; }
+      .about h2 { margin-bottom: 6px; }
+      .about p { max-width: 62ch; }
+      .note { margin-top: 10px; padding: 9px 11px; border-radius: 7px; font-size: 13px; background: #fde9e7; color: var(--bad); }
+      .note:empty { display: none; }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <!-- Tailscale: the private network Muse uses to reach this PC. -->
+    <main id="tailscale" hidden>
+      <h1>Connect Tailscale</h1>
+      <section class="about">
+        <h2>Why MINNOWS uses Tailscale</h2>
+        <p>
+          Muse runs on Meta's computers, not on yours. To reach the folders you share, it
+          needs a safe way to this PC.
+        </p>
+        <p>
+          Tailscale is a private network between your own devices. It is free for personal
+          use. Muse connects over it, so nothing on this PC is opened to the internet.
+        </p>
+        <p class="soft small">
+          Without Tailscale, MINNOWS still works as your Muse app. Muse just can't reach
+          your folders or take screenshots.
+        </p>
+      </section>
+      <section>
+        <div id="t-status" class="status">
+          <span class="dot"></span>
+          <div class="grow"><strong id="t-head"></strong><span id="t-detail" class="soft small"></span></div>
+        </div>
+      </section>
+      <section id="t1" class="step">
+        <div class="num">1</div>
+        <div class="head"><h2>Create a free Tailscale account</h2></div>
+        <div class="body">
+          <p class="soft small">Sign up in your browser with a Google, Microsoft, GitHub or Apple account.</p>
+          <div class="row">
+            <button data-open="signup" data-account>Sign up for Tailscale</button>
+            <button class="plain" data-account>I already have an account</button>
+          </div>
+        </div>
+      </section>
+      <section id="t2" class="step">
+        <div class="num">2</div>
+        <div class="head"><h2>Install Tailscale on this PC</h2></div>
+        <div class="body">
+          <p class="soft small">Download Tailscale for Windows and run the installer. This page moves on by itself.</p>
+          <button data-open="download">Download Tailscale</button>
+        </div>
+      </section>
+      <section id="t3" class="step">
+        <div class="num">3</div>
+        <div class="head"><h2>Sign in on this PC</h2></div>
+        <div class="body">
+          <p class="soft small">Open Tailscale, choose Log in from its icon by the clock, and sign in with the same account in your browser.</p>
+          <button data-open="tailscale">Open Tailscale</button>
+        </div>
+      </section>
+      <section id="t4" class="step">
+        <div class="num">4</div>
+        <div class="head"><h2>Connected</h2></div>
+        <div class="body">
+          <p class="soft small" id="t-addr">This PC will show its Tailscale address here.</p>
+          <p class="soft small">Next, choose the folders Muse may reach in Computer Access.</p>
+          <button class="plain keep" data-open="files">Open Computer Access</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Screenshots: a picture of the screen, sent to Muse when it asks. -->
+    <main id="screenshots" hidden>
+      <h1>Turn on screenshots</h1>
+      <p class="soft">
+        Muse can ask for a picture of everything showing on your screens, so it sees what
+        you see. It is sent over your Tailscale network and MINNOWS keeps no copy.
+      </p>
+      <section>
+        <div id="s-status" class="status">
+          <span class="dot"></span>
+          <div class="grow"><strong id="s-head"></strong><span id="s-detail" class="soft small"></span></div>
+        </div>
+      </section>
+      <section id="s1" class="step">
+        <div class="num">1</div>
+        <div class="head"><h2>Connect Tailscale</h2></div>
+        <div class="body">
+          <p class="soft small">Screenshots travel over your private Tailscale network.</p>
+          <button id="to-tailscale">Set up Tailscale</button>
+        </div>
+      </section>
+      <section id="s2" class="step">
+        <div class="num">2</div>
+        <div class="head"><h2>Let Muse connect</h2></div>
+        <div class="body">
+          <p class="soft small">In Computer Access, share a folder and add Muse's key. Screenshots use the same connection.</p>
+          <button data-open="files">Open Computer Access</button>
+        </div>
+      </section>
+      <section id="s3" class="step">
+        <div class="num">3</div>
+        <div class="head"><h2>Choose how screenshots work</h2></div>
+        <div class="body">
+          <label class="choice"><input type="radio" name="shots" value="ask" />
+            <span>Ask me first<br /><span class="soft small">A window on this PC asks before Muse gets one: once per session, or every time if you chose that in Computer Access.</span></span></label>
+          <label class="choice"><input type="radio" name="shots" value="free" />
+            <span>Without asking<br /><span class="soft small">Muse can take one whenever it needs to.</span></span></label>
+          <label class="choice"><input type="radio" name="shots" value="off" />
+            <span>Off</span></label>
+        </div>
+      </section>
+    </main>
+
+    <div id="problem" class="note"></div>
+
+    <script>
+      const call = (cmd, args) => window.__TAURI_INTERNALS__.invoke(cmd, args);
+      const $ = (id) => document.getElementById(id);
+      let view = null;
+      let problem = "";
+
+      const page = () => (location.hash === "#screenshots" ? "screenshots" : "tailscale");
+
+      function step(id, done, waiting) {
+        $(id).className = "step" + (done ? " done" : "") + (waiting ? " wait" : "");
+        $(id).querySelector(".num").textContent = done ? "✓" : id.slice(-1);
+      }
+
+      function draw() {
+        $("tailscale").hidden = page() !== "tailscale";
+        $("screenshots").hidden = page() !== "screenshots";
+        document.title = page() === "tailscale" ? "MINNOWS: connect Tailscale" : "MINNOWS: screenshots";
+        $("problem").textContent = problem;
+        if (!view) return;
+
+        // Tailscale
+        const installed = view.tailscale_installed || view.tailscale;
+        const account = view.tailscale || localStorage.getItem("tailscale-account") === "yes";
+        step("t1", account, false);
+        step("t2", installed, false);
+        step("t3", view.tailscale, !installed);
+        step("t4", view.tailscale, !view.tailscale);
+        $("t-status").className = "status" + (view.tailscale ? " live" : "");
+        $("t-head").textContent = view.tailscale ? "Connected"
+          : !account ? "Step 1: create a Tailscale account"
+          : !installed ? "Step 2: install Tailscale"
+          : "Step 3: sign in on this PC";
+        $("t-detail").textContent = view.tailscale
+          ? "The Tailscale light on the title bar is green."
+          : "The Tailscale light on the title bar turns green when this PC is connected.";
+        $("t-addr").textContent = view.tailscale_address
+          ? "This PC is on your Tailscale network at " + view.tailscale_address + "."
+          : "This PC will show its Tailscale address here.";
+
+        // Screenshots
+        const linked = view.running && view.keys.length > 0 && view.tailscale;
+        const on = view.screenshots !== "off";
+        step("s1", view.tailscale, false);
+        step("s2", linked, !view.tailscale);
+        step("s3", on, false);
+        const live = linked && on;
+        $("s-status").className = "status" + (live ? " live" : "");
+        $("s-head").textContent = live ? "Screenshots are on"
+          : !view.tailscale ? "Step 1: connect Tailscale"
+          : !linked ? "Step 2: let Muse connect"
+          : "Step 3: choose how screenshots work";
+        $("s-detail").textContent = live
+          ? (view.screenshots === "ask" ? "You are asked on this PC first. " : "") + "The Screenshots light on the title bar is green."
+          : "The Screenshots light on the title bar turns green when Muse can take one.";
+        for (const r of document.querySelectorAll('input[name="shots"]')) {
+          if (document.activeElement !== r) r.checked = r.value === view.screenshots;
+        }
+      }
+
+      async function refresh() {
+        try { view = await call("la_status"); problem = ""; } catch (err) { problem = String(err); }
+        draw();
+      }
+
+      for (const b of document.querySelectorAll("[data-open]")) {
+        b.addEventListener("click", () =>
+          call("la_guide_open", { what: b.dataset.open }).catch((err) => { problem = String(err); draw(); }));
+      }
+      // Tailscale can't tell MINNOWS that an account exists, so the first step
+      // is ticked once a button there is used.
+      for (const b of document.querySelectorAll("[data-account]")) {
+        b.addEventListener("click", () => { localStorage.setItem("tailscale-account", "yes"); draw(); });
+      }
+      $("to-tailscale").addEventListener("click", () => (location.hash = "tailscale"));
+      for (const r of document.querySelectorAll('input[name="shots"]')) {
+        r.addEventListener("change", async () => {
+          try { view = await call("la_set_screenshots", { mode: r.value }); problem = ""; }
+          catch (err) { problem = String(err); }
+          draw();
+        });
+      }
+      window.addEventListener("hashchange", draw);
+      draw();
+      refresh();
+      setInterval(refresh, 2000);
+    </script>
+  </body>
+</html>

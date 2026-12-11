@@ -1,0 +1,1347 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https: ipc: http://ipc.localhost; base-uri 'none'; form-action 'none'" />
+    <link rel="icon" href="data:," />
+    <title>Team Chat</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+
+      :root {
+        --rail: #17171c;
+        --rail-icon: #9a9aa5;
+        --rail-icon-active: #f2f2f4;
+        --side: #eeeef1;
+        --side-hover: #e2e2e8;
+        --side-active: #dcdce3;
+        --main: #ffffff;
+        --panel: #f7f7f9;
+        --ink: #1d1d23;
+        --ink-2: #55555f;
+        --ink-3: #8a8a94;
+        --line: #dddde3;
+        --line-soft: #e8e8ec;
+        --topic-bar: #f1f1f4;
+        --badge: #33333c;
+        --accent: #2e2e36;
+        --accent-ink: #ffffff;
+        --demo-bg: #ece7da;
+        --demo-ink: #5d543a;
+        --ok: #4d7a5a;
+        --idle: #b08a3e;
+        --off: #a3a3ab;
+        --err: #a03d31;
+        --code-bg: #eeeef1;
+        --shadow: 0 8px 32px rgba(20, 20, 28, 0.18);
+        --radius: 10px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --side: #232329;
+          --side-hover: #2c2c34;
+          --side-active: #34343e;
+          --main: #1b1b20;
+          --panel: #222228;
+          --ink: #ececf0;
+          --ink-2: #b3b3bc;
+          --ink-3: #7e7e88;
+          --line: #35353f;
+          --line-soft: #2b2b33;
+          --topic-bar: #26262e;
+          --badge: #e8e8ec;
+          --accent: #e8e8ec;
+          --accent-ink: #1d1d23;
+          --demo-bg: #35301f;
+          --demo-ink: #d8cba0;
+          --ok: #7fae8d;
+          --idle: #cfa75e;
+          --off: #6d6d76;
+          --err: #d08a7d;
+          --code-bg: #2b2b33;
+          --shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+        }
+      }
+
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        font-family: ui-sans-system, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        font-size: 15px;
+        line-height: 1.45;
+        color: var(--ink);
+        background: var(--main);
+        -webkit-font-smoothing: antialiased;
+      }
+      button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+      input, textarea, select { font: inherit; color: var(--ink); }
+      svg { display: block; }
+
+      /* ---------- App frame ---------- */
+      .app { display: flex; height: 100dvh; overflow: hidden; }
+      body.docked .app { display: none; }
+
+      /* ---------- Icon rail ---------- */
+      .rail {
+        width: 54px; flex: 0 0 54px;
+        background: var(--rail);
+        display: flex; flex-direction: column; align-items: center;
+        padding: 10px 0 calc(10px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        gap: 4px;
+        z-index: 30;
+      }
+      .rail-btn {
+        width: 40px; height: 40px; min-height: 40px;
+        display: flex; align-items: center; justify-content: center;
+        border-radius: 10px; color: var(--rail-icon);
+        position: relative;
+      }
+      .rail-btn:hover { color: var(--rail-icon-active); background: rgba(255,255,255,0.07); }
+      .rail-btn.active { color: var(--rail-icon-active); background: rgba(255,255,255,0.12); }
+      .rail-btn .rail-dot {
+        position: absolute; top: 7px; right: 7px;
+        width: 8px; height: 8px; border-radius: 50%;
+        background: #c9a44e; border: 2px solid var(--rail);
+        display: none;
+      }
+      .rail-btn .rail-dot.show { display: block; }
+      .rail-spacer { flex: 1; }
+      .rail-avatar {
+        width: 32px; height: 32px; border-radius: 50%;
+        background: #3a3a44; color: #e8e8ec;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 12px; font-weight: 600; letter-spacing: 0.02em;
+        margin-top: 6px;
+      }
+
+      /* ---------- Channels column ---------- */
+      .sidebar {
+        width: 250px; flex: 0 0 250px;
+        background: var(--side);
+        border-right: 1px solid var(--line);
+        display: flex; flex-direction: column;
+        min-height: 0;
+      }
+      .sidebar-head { padding: 14px 14px 8px; }
+      .sidebar-title { font-size: 15px; font-weight: 650; letter-spacing: -0.01em; margin: 0; }
+      .sidebar-sub { font-size: 12px; color: var(--ink-3); margin: 1px 0 0; }
+      .demo-badge {
+        display: block; margin-top: 10px;
+        background: var(--demo-bg); color: var(--demo-ink);
+        font-size: 12px; font-weight: 550; line-height: 1.35;
+        padding: 7px 9px; border-radius: 8px;
+      }
+      .demo-badge[hidden] { display: none; }
+      .search-wrap { padding: 6px 12px 10px; position: relative; }
+      .search-wrap svg { position: absolute; left: 22px; top: 50%; transform: translateY(-58%); color: var(--ink-3); pointer-events: none; }
+      .search-input {
+        width: 100%; height: 36px;
+        padding: 6px 10px 6px 32px;
+        background: var(--main); border: 1px solid var(--line);
+        border-radius: 8px; outline: none;
+      }
+      .search-input:focus { border-color: var(--ink-3); }
+      .col-label {
+        font-size: 11px; font-weight: 600; letter-spacing: 0.07em;
+        text-transform: uppercase; color: var(--ink-3);
+        padding: 8px 14px 4px; margin: 0;
+      }
+      .channel-list { overflow-y: auto; padding: 0 8px 12px; flex: 1; min-height: 0; }
+      .channel-item {
+        width: 100%; display: flex; align-items: center; gap: 8px;
+        padding: 7px 8px; min-height: 38px;
+        border-radius: 8px; text-align: left;
+        color: var(--ink-2);
+      }
+      .channel-item:hover { background: var(--side-hover); }
+      .channel-item.active { background: var(--side-active); color: var(--ink); font-weight: 550; }
+      .channel-item .hash { color: var(--ink-3); font-weight: 400; flex: 0 0 auto; }
+      .channel-item .cname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .unread-badge {
+        flex: 0 0 auto; min-width: 20px; height: 20px;
+        padding: 0 6px; border-radius: 10px;
+        background: var(--badge); color: var(--main);
+        font-size: 11.5px; font-weight: 650;
+        display: flex; align-items: center; justify-content: center;
+      }
+      @media (prefers-color-scheme: dark) { .unread-badge { color: #1d1d23; } }
+      .sidebar-foot {
+        border-top: 1px solid var(--line-soft);
+        padding: 10px 14px;
+        font-size: 12px; color: var(--ink-3);
+        display: flex; align-items: center; gap: 7px;
+      }
+      .mode-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--idle); flex: 0 0 auto; }
+      .mode-dot.live { background: var(--ok); }
+
+      /* ---------- Main column ---------- */
+      .main { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--main); min-height: 0; }
+      .main-head {
+        display: flex; align-items: center; gap: 10px;
+        padding: 10px 18px; border-bottom: 1px solid var(--line-soft);
+        min-height: 57px;
+      }
+      .main-head .h-name { font-size: 16px; font-weight: 650; letter-spacing: -0.01em; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .main-head .h-desc { font-size: 12.5px; color: var(--ink-3); margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .main-head .spacer { flex: 1; }
+      .head-btn {
+        display: inline-flex; align-items: center; gap: 6px;
+        border: 1px solid var(--line); border-radius: 8px;
+        padding: 6px 11px; font-size: 13px; color: var(--ink-2);
+        min-height: 36px; white-space: nowrap; background: var(--main);
+      }
+      .head-btn:hover { background: var(--panel); color: var(--ink); }
+      .head-btn.icon-only { padding: 6px 8px; }
+
+      .messages { flex: 1; overflow-y: auto; padding: 6px 0 18px; min-height: 0; scroll-behavior: smooth; }
+      .topic-group { margin-top: 10px; }
+      .topic-header {
+        position: sticky; top: 0; z-index: 2;
+        display: flex; align-items: center; gap: 8px;
+        margin: 0 18px; padding: 6px 10px;
+        background: var(--topic-bar); border-radius: 8px;
+        cursor: pointer; border: 1px solid transparent;
+      }
+      .topic-header:hover { border-color: var(--line); }
+      .topic-header.selected { border-color: var(--ink-3); }
+      .topic-header .t-name { font-size: 13px; font-weight: 650; }
+      .topic-header .t-count { font-size: 12px; color: var(--ink-3); }
+      .topic-header .t-hint { margin-left: auto; font-size: 11.5px; color: var(--ink-3); }
+      .msg { display: flex; gap: 11px; padding: 7px 28px 7px 18px; }
+      .msg:hover { background: var(--panel); }
+      .avatar {
+        width: 34px; height: 34px; border-radius: 50%; flex: 0 0 34px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 12px; font-weight: 650; color: #fff;
+        margin-top: 1px; user-select: none;
+      }
+      .msg-body { flex: 1; min-width: 0; }
+      .msg-meta { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+      .msg-name { font-weight: 650; font-size: 14.5px; }
+      .msg-role { font-size: 11.5px; color: var(--ink-3); }
+      .msg-time { font-size: 12px; color: var(--ink-3); margin-left: auto; white-space: nowrap; }
+      .msg-text { margin: 1px 0 0; font-size: 14.5px; overflow-wrap: anywhere; }
+      .msg-text p { margin: 0 0 6px; }
+      .msg-text p:last-child { margin-bottom: 0; }
+      .msg-text ul { margin: 2px 0 6px; padding-left: 20px; }
+      .msg-text code {
+        background: var(--code-bg); border-radius: 4px;
+        padding: 1px 5px; font-size: 13px;
+        font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      }
+      .msg-context { font-size: 12px; color: var(--ink-3); margin-bottom: 1px; }
+      .msg-context b { color: var(--ink-2); font-weight: 600; }
+      .empty-state { padding: 48px 24px; text-align: center; color: var(--ink-3); }
+      .empty-state h3 { color: var(--ink-2); font-size: 15px; margin: 0 0 6px; font-weight: 600; }
+      .empty-state p { margin: 0 auto; max-width: 420px; font-size: 13.5px; }
+      .day-note { text-align: center; font-size: 12px; color: var(--ink-3); padding: 10px 0 2px; }
+
+      /* ---------- Compose ---------- */
+      .compose {
+        border-top: 1px solid var(--line-soft);
+        padding: 10px 18px 14px;
+        background: var(--main);
+      }
+      .compose-topic-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+      .compose-topic-row label { font-size: 12px; font-weight: 600; color: var(--ink-3); letter-spacing: 0.04em; text-transform: uppercase; }
+      .topic-input {
+        flex: 1; max-width: 340px; height: 34px;
+        border: 1px solid var(--line); border-radius: 8px;
+        padding: 5px 10px; background: var(--panel); outline: none;
+      }
+      .topic-input:focus { border-color: var(--ink-3); background: var(--main); }
+      .compose-box {
+        display: flex; gap: 8px; align-items: flex-end;
+        border: 1px solid var(--line); border-radius: 12px;
+        padding: 6px 6px 6px 12px; background: var(--main);
+      }
+      .compose-box:focus-within { border-color: var(--ink-3); }
+      .compose-input {
+        flex: 1; border: 0; outline: none; resize: none;
+        background: transparent; padding: 7px 0; max-height: 130px;
+        line-height: 1.45;
+      }
+      .send-btn {
+        flex: 0 0 auto; height: 38px; padding: 0 16px;
+        background: var(--accent); color: var(--accent-ink);
+        border-radius: 9px; font-weight: 600; font-size: 14px;
+      }
+      .send-btn:disabled { opacity: 0.45; cursor: default; }
+      .compose-status { font-size: 12.5px; margin: 7px 2px 0; min-height: 16px; color: var(--ink-3); }
+      .compose-status.err { color: var(--err); }
+      .compose-status.ok { color: var(--ok); }
+
+      /* ---------- Presence panel ---------- */
+      .presence {
+        width: 234px; flex: 0 0 234px;
+        background: var(--side); border-left: 1px solid var(--line);
+        display: flex; flex-direction: column; min-height: 0;
+      }
+      .presence-head { padding: 14px 14px 6px; display: flex; align-items: center; }
+      .presence-head h2 { font-size: 11px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-3); margin: 0; flex: 1; }
+      .presence-list { overflow-y: auto; padding: 2px 8px 14px; }
+      .person { display: flex; gap: 10px; padding: 7px 6px; border-radius: 8px; align-items: flex-start; }
+      .person:hover { background: var(--side-hover); }
+      .person .avatar { width: 30px; height: 30px; flex-basis: 30px; font-size: 11px; position: relative; }
+      .p-dot {
+        position: absolute; right: -1px; bottom: -1px;
+        width: 10px; height: 10px; border-radius: 50%;
+        border: 2px solid var(--side);
+      }
+      .p-dot.active { background: var(--ok); }
+      .p-dot.idle { background: var(--idle); }
+      .p-dot.offline { background: var(--off); }
+      .person .p-name { font-size: 13.5px; font-weight: 600; line-height: 1.3; }
+      .person .p-note { font-size: 12px; color: var(--ink-3); line-height: 1.35; }
+      .presence-note { padding: 10px 14px; font-size: 12px; color: var(--ink-3); border-top: 1px solid var(--line-soft); }
+
+      /* ---------- Settings sheet ---------- */
+      .scrim {
+        position: fixed; inset: 0; background: rgba(15, 15, 20, 0.42);
+        z-index: 50; display: none;
+      }
+      .scrim.open { display: block; }
+      .settings {
+        position: fixed; top: 0; right: 0; bottom: 0; z-index: 51;
+        width: min(450px, 96vw);
+        background: var(--main); border-left: 1px solid var(--line);
+        box-shadow: var(--shadow);
+        display: none; flex-direction: column;
+      }
+      .settings.open { display: flex; }
+      .settings-head {
+        display: flex; align-items: center; gap: 8px;
+        padding: 16px 20px 10px; border-bottom: 1px solid var(--line-soft);
+      }
+      .settings-head h2 { font-size: 16px; font-weight: 650; margin: 0; flex: 1; }
+      .settings-body { overflow-y: auto; padding: 16px 20px 28px; }
+      .settings-body h3 { font-size: 12px; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); margin: 22px 0 8px; }
+      .settings-body h3:first-child { margin-top: 0; }
+      .settings-body p { font-size: 13.5px; color: var(--ink-2); margin: 0 0 10px; }
+      .field { margin-bottom: 12px; }
+      .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+      .field input {
+        width: 100%; height: 38px; padding: 7px 10px;
+        border: 1px solid var(--line); border-radius: 8px;
+        background: var(--panel); outline: none;
+      }
+      .field input:focus { border-color: var(--ink-3); background: var(--main); }
+      .field .hint { font-size: 12px; color: var(--ink-3); margin-top: 4px; }
+      .segmented { display: flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+      .segmented button {
+        flex: 1; padding: 8px 6px; font-size: 13.5px; font-weight: 550;
+        color: var(--ink-2); background: var(--panel); min-height: 38px;
+      }
+      .segmented button.active { background: var(--accent); color: var(--accent-ink); }
+      .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+      .btn {
+        border: 1px solid var(--line); border-radius: 8px;
+        padding: 7px 13px; font-size: 13.5px; font-weight: 550;
+        background: var(--main); min-height: 38px;
+        display: inline-flex; align-items: center; gap: 6px;
+      }
+      .btn:hover { background: var(--panel); }
+      .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+      .test-result {
+        margin-top: 10px; font-size: 13px; border-radius: 8px;
+        padding: 9px 11px; display: none; line-height: 1.45;
+      }
+      .test-result.show { display: block; }
+      .test-result.ok { background: rgba(77, 122, 90, 0.13); color: var(--ink); }
+      .test-result.err { background: rgba(160, 61, 49, 0.12); color: var(--ink); }
+      .test-result b { font-weight: 650; }
+      .api-note {
+        background: var(--panel); border: 1px solid var(--line-soft);
+        border-radius: 10px; padding: 12px 14px;
+        font-size: 12.5px;
+      }
+      .api-note ul { margin: 0; padding: 0; list-style: none; }
+      .api-note li { padding: 4px 0; border-bottom: 1px solid var(--line-soft); display: flex; gap: 8px; }
+      .api-note li:last-child { border-bottom: 0; }
+      .api-note .verb {
+        flex: 0 0 38px; font-weight: 700; font-size: 11px; letter-spacing: 0.04em;
+        color: var(--ink-2); padding-top: 2px;
+        font-family: ui-monospace, Menlo, Consolas, monospace;
+      }
+      .api-note code {
+        font-family: ui-monospace, Menlo, Consolas, monospace;
+        font-size: 11.5px; overflow-wrap: anywhere; color: var(--ink);
+      }
+      .api-note p { font-size: 12.5px; margin: 0 0 8px; }
+
+      /* ---------- Docked strip preview ---------- */
+      .dock-wrap { display: none; height: 100dvh; flex-direction: column; justify-content: flex-end; background: var(--side); }
+      body.docked .dock-wrap { display: flex; }
+      .dock-strip {
+        background: var(--main); border-top: 1px solid var(--line);
+        box-shadow: 0 -6px 24px rgba(20, 20, 28, 0.08);
+        padding: 8px 14px calc(10px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      }
+      .dock-tabs { display: flex; gap: 4px; align-items: center; overflow-x: auto; scrollbar-width: none; }
+      .dock-tabs::-webkit-scrollbar { display: none; }
+      .dock-tab {
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 5px 11px; border-radius: 999px; font-size: 13px;
+        color: var(--ink-2); white-space: nowrap; min-height: 34px;
+      }
+      .dock-tab:hover { background: var(--panel); }
+      .dock-tab.active { background: var(--side-active); color: var(--ink); font-weight: 600; }
+      .dock-tab .u-dot { width: 7px; height: 7px; border-radius: 50%; background: #c0392b; flex: 0 0 auto; }
+      @media (prefers-color-scheme: dark) { .dock-tab .u-dot { background: #d08a7d; } }
+      .dock-expand { margin-left: auto; flex: 0 0 auto; }
+      .dock-latest {
+        display: flex; gap: 9px; align-items: baseline;
+        padding: 7px 4px 8px; font-size: 13.5px; min-width: 0;
+      }
+      .dock-latest .avatar { width: 24px; height: 24px; flex-basis: 24px; font-size: 10px; align-self: center; }
+      .dock-latest .dl-name { font-weight: 650; white-space: nowrap; }
+      .dock-latest .dl-text { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .dock-latest .dl-where { color: var(--ink-3); font-size: 12px; white-space: nowrap; }
+      .dock-compose { display: flex; gap: 8px; align-items: center; }
+      .dock-compose input {
+        flex: 1; height: 38px; border: 1px solid var(--line); border-radius: 999px;
+        padding: 6px 14px; background: var(--panel); outline: none; min-width: 0;
+      }
+      .dock-compose input:focus { border-color: var(--ink-3); background: var(--main); }
+
+      /* ---------- Responsive ---------- */
+      .close-panel-btn { display: none; }
+      @media (max-width: 1020px) {
+        .presence {
+          position: fixed; top: 0; right: 0; bottom: 0; z-index: 40;
+          display: none;
+          box-shadow: var(--shadow); width: min(280px, 88vw); flex-basis: auto;
+        }
+        .presence.open { display: flex; }
+        .close-panel-btn { display: inline-flex; }
+      }
+      @media (max-width: 680px) {
+        .sidebar {
+          position: fixed; top: 0; left: 54px; bottom: 0; z-index: 40;
+          display: none;
+          box-shadow: var(--shadow); width: min(280px, 82vw); flex-basis: auto;
+        }
+        .sidebar.open { display: flex; }
+        .msg { padding-right: 16px; }
+        .main-head { padding: 10px 12px; }
+        .compose { padding: 10px 12px 12px; }
+        .head-btn .hb-label { display: none; }
+        .topic-input { max-width: none; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .messages { scroll-behavior: auto; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app" id="app">
+      <!-- Icon rail -->
+      <nav class="rail" aria-label="Team Chat">
+        <button class="rail-btn" id="railChannels" title="Channels" aria-label="Channels">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+          <span class="rail-dot" id="railDot"></span>
+        </button>
+        <button class="rail-btn" id="railSearch" title="Search messages" aria-label="Search messages">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        </button>
+        <button class="rail-btn" id="railPeople" title="Team presence" aria-label="Team presence">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </button>
+        <div class="rail-spacer"></div>
+        <button class="rail-btn" id="railDock" title="Docked view" aria-label="Docked view">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15h18"/></svg>
+        </button>
+        <button class="rail-btn" id="railSettings" title="Connection settings" aria-label="Connection settings">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+        <div class="rail-avatar" title="You">S</div>
+      </nav>
+
+      <!-- Channels -->
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-head">
+          <h1 class="sidebar-title">Team Chat</h1>
+          <p class="sidebar-sub">Part of MINNOWS</p>
+          <span class="demo-badge" id="demoBadge">Demo data — connect a bot to go live. Open settings (gear, bottom left) to add the bot and switch to Live data.</span>
+        </div>
+        <div class="search-wrap">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <input class="search-input" id="searchInput" type="search" placeholder="Search messages" aria-label="Search messages" />
+        </div>
+        <p class="col-label">Channels</p>
+        <div class="channel-list" id="channelList"></div>
+        <div class="sidebar-foot">
+          <span class="mode-dot" id="modeDot"></span>
+          <span id="modeLabel">Demo data</span>
+        </div>
+      </aside>
+
+      <!-- Messages -->
+      <section class="main">
+        <header class="main-head">
+          <div style="min-width:0">
+            <h2 class="h-name" id="headName"># agent-team</h2>
+            <p class="h-desc" id="headDesc"></p>
+          </div>
+          <div class="spacer"></div>
+          <button class="head-btn" id="clearSearchBtn" hidden>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            <span>Clear search</span>
+          </button>
+          <button class="head-btn" id="dockBtn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15h18"/></svg>
+            <span class="hb-label">Docked view</span>
+          </button>
+          <button class="head-btn icon-only" id="peopleBtn" title="Team presence" aria-label="Team presence">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+          </button>
+        </header>
+
+        <div class="messages" id="messages"></div>
+
+        <form class="compose" id="composeForm">
+          <div class="compose-topic-row">
+            <label for="topicInput">Topic</label>
+            <input class="topic-input" id="topicInput" type="text" autocomplete="off" placeholder="Topic name" />
+          </div>
+          <div class="compose-box">
+            <textarea class="compose-input" id="composeInput" rows="1" placeholder="Message # agent-team"></textarea>
+            <button class="send-btn" id="sendBtn" type="submit">Send</button>
+          </div>
+          <p class="compose-status" id="composeStatus"></p>
+        </form>
+      </section>
+
+      <!-- Presence -->
+      <aside class="presence" id="presencePanel">
+        <div class="presence-head">
+          <h2>Team</h2>
+          <button class="head-btn icon-only close-panel-btn" id="closePresence" aria-label="Close team panel">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div class="presence-list" id="presenceList"></div>
+        <div class="presence-note" id="presenceNote"></div>
+      </aside>
+    </div>
+
+    <!-- Docked strip preview -->
+    <div class="dock-wrap" id="dockWrap">
+      <div class="dock-strip">
+        <div class="dock-tabs" id="dockTabs"></div>
+        <div class="dock-latest" id="dockLatest"></div>
+        <form class="dock-compose" id="dockForm">
+          <input id="dockInput" type="text" autocomplete="off" placeholder="Message the team" aria-label="Message the team" />
+          <button class="send-btn" type="submit">Send</button>
+          <button class="head-btn dock-expand" id="expandBtn" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="M9 21H3v-6"/><path d="m3 21 7-7"/></svg>
+            <span>Expand</span>
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Settings -->
+    <div class="scrim" id="scrim"></div>
+    <section class="settings" id="settingsPanel" aria-label="Connection settings">
+      <div class="settings-head">
+        <h2>Connection</h2>
+        <button class="head-btn icon-only" id="closeSettings" aria-label="Close settings">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="settings-body">
+        <h3>Data source</h3>
+        <div class="segmented" role="group" aria-label="Data source">
+          <button id="modeDemo" type="button">Demo data</button>
+          <button id="modeLive" type="button">Live data</button>
+        </div>
+        <p style="margin-top:8px">Demo data is built into this prototype so the interface can be tried now. Live data talks to the team server with the bot account below.</p>
+
+        <h3>Bot account</h3>
+        <div class="field">
+          <label for="cfgSite">Server URL</label>
+          <input id="cfgSite" type="url" autocomplete="off" spellcheck="false" placeholder="https://chat.example.com" />
+        </div>
+        <div class="field">
+          <label for="cfgEmail">Bot email</label>
+          <input id="cfgEmail" type="email" autocomplete="off" spellcheck="false" placeholder="agent-bot@…" />
+          <div class="hint">The email of the bot account created for this client on the server.</div>
+        </div>
+        <div class="field">
+          <label for="cfgKey">API key</label>
+          <input id="cfgKey" type="password" autocomplete="off" spellcheck="false" placeholder="Bot API key" />
+          <div class="hint" id="keyHint">Stored only in this browser on this device. It is sent only to the server URL above, as the password in HTTP Basic auth.</div>
+        </div>
+        <div class="btn-row">
+          <button class="btn primary" id="saveCfg" type="button">Save</button>
+          <button class="btn" id="testConn" type="button">Test connection</button>
+          <button class="btn" id="clearCfg" type="button">Clear saved details</button>
+        </div>
+        <div class="test-result" id="testResult"></div>
+
+        <h3>API wiring</h3>
+        <div class="api-note">
+          <p>For the developer embedding Team Chat in MINNOWS: one data module, two adapters (demo / live) behind the same interface — switching is the toggle above. Live calls use HTTP Basic auth, bot email as username and API key as password.</p>
+          <ul>
+            <li><span class="verb">GET</span><code>/api/v1/users/me</code></li>
+            <li><span class="verb">GET</span><code>/api/v1/streams</code></li>
+            <li><span class="verb">GET</span><code>/api/v1/users/me/{stream_id}/topics</code></li>
+            <li><span class="verb">GET</span><code>/api/v1/messages?anchor=newest&amp;num_before=100&amp;num_after=0&amp;narrow=[{"operator":"channel","operand":"&lt;channel&gt;"},{"operator":"topic","operand":"&lt;topic&gt;"}]</code></li>
+            <li><span class="verb">GET</span><code>/api/v1/messages — search uses narrow=[{"operator":"search","operand":"&lt;query&gt;"}]</code></li>
+            <li><span class="verb">POST</span><code>/api/v1/messages — body: type=channel, to=&lt;channel&gt;, topic=&lt;topic&gt;, content=&lt;markdown&gt;</code></li>
+            <li><span class="verb">GET</span><code>/api/v1/users/{user_id_or_email}/presence</code></li>
+            <li><span class="verb">GET</span><code>/api/v1/users/me/unread_messages</code></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+    <script>
+      "use strict";
+
+      /* ================================================================
+         Team Chat — data layer
+         One interface, two adapters. `Data` points at the active one;
+         switching demo/live is the single `state.mode` flag.
+           getChannels()            -> [{id, name, desc, unread}]
+           getChannel(name)         -> {name, desc, topics:[{name, messages:[{from, time, text}]}]}
+           search(query)            -> [{channel, topic, from, time, text}]
+           send(channel, topic, text)
+           getPresence()            -> [{name, role, status, note}]
+           testConnection()         -> {ok, message}
+         ================================================================ */
+
+      var PEOPLE = {
+        "Sam":  { initials: "S",  color: "#5b5b66", role: "You" },
+        "Ada":  { initials: "Ad", color: "#7a5c3e", role: "Coordinator" },
+        "Kit":  { initials: "Ki", color: "#4d6472", role: "Build agent" },
+        "Juno": { initials: "Ju", color: "#6e5a72", role: "Review agent" },
+        "Otto": { initials: "Ot", color: "#4d7261", role: "Research agent" }
+      };
+      function personOf(name) {
+        return PEOPLE[name] || { initials: name.slice(0, 2), color: "#5b5b66", role: "" };
+      }
+
+      // Sample conversation for demo mode. Made up: it shows how channels and
+      // topics read, and names no real people, machines or servers.
+      var DEMO_PRESENCE = [
+        { name: "Sam",  status: "active",  note: "That's you" },
+        { name: "Ada",  status: "active",  note: "Online · coordinating the team" },
+        { name: "Kit",  status: "active",  note: "Online · building the release" },
+        { name: "Juno", status: "idle",    note: "Idle · waiting for a review" },
+        { name: "Otto", status: "offline", note: "Offline" }
+      ];
+
+      var demoData = {
+        channels: [
+          {
+            id: 1, name: "agent-team", desc: "Team coordination — decisions and hand-offs", unread: 3,
+            topics: [
+              { name: "this week", messages: [
+                { from: "Sam", time: "9:02 am", text: "Plan for the week: ship the release on Thursday, then start on the new onboarding." },
+                { from: "Ada", time: "9:10 am", text: "Split it up: **Kit** builds and tests the release, **Juno** reviews, **Otto** reads up on onboarding patterns. I'll post hand-offs here." },
+                { from: "Juno", time: "9:24 am", text: "One topic per task, please. It keeps each hand-off readable later." }
+              ]},
+              { name: "hand-offs", messages: [
+                { from: "Kit", time: "11:20 am", text: "Release build is done and all checks pass. Over to Juno for review." },
+                { from: "Juno", time: "12:05 pm", text: "Reviewing now. Two small notes so far, nothing blocking." }
+              ]}
+            ]
+          },
+          {
+            id: 2, name: "builds", desc: "Builds, tests and releases", unread: 2,
+            topics: [
+              { name: "release", messages: [
+                { from: "Kit", time: "10:02 am", text: "Version bumped, changelog written, installers built for both platforms." },
+                { from: "Sam", time: "10:20 am", text: "Thanks. Hold the upload until Juno signs off." },
+                { from: "Kit", time: "10:24 am", text: "Holding. The installers are ready when you are." }
+              ]}
+            ]
+          },
+          {
+            id: 3, name: "research", desc: "Reading, notes and findings", unread: 0,
+            topics: [
+              { name: "onboarding", messages: [
+                { from: "Otto", time: "1:30 pm", text: "First notes:\n- show one thing to do on the first screen\n- explain each permission at the moment it's needed\n- let people skip and come back" },
+                { from: "Ada", time: "1:36 pm", text: "Good. Turn that into a short brief and we'll plan it next week." }
+              ]}
+            ]
+          }
+        ]
+      };
+
+      function demoChannel(name) {
+        for (var i = 0; i < demoData.channels.length; i++) {
+          if (demoData.channels[i].name === name) return demoData.channels[i];
+        }
+        return demoData.channels[0];
+      }
+
+      var demoAdapter = {
+        getChannels: function () {
+          return Promise.resolve(demoData.channels.map(function (c) {
+            return { id: c.id, name: c.name, desc: c.desc, unread: c.unread };
+          }));
+        },
+        getChannel: function (name) {
+          var c = demoChannel(name);
+          return Promise.resolve({ name: c.name, desc: c.desc, topics: c.topics });
+        },
+        search: function (query) {
+          var q = query.toLowerCase(), out = [];
+          demoData.channels.forEach(function (c) {
+            c.topics.forEach(function (t) {
+              t.messages.forEach(function (m) {
+                if (m.text.toLowerCase().indexOf(q) !== -1 || m.from.toLowerCase().indexOf(q) !== -1) {
+                  out.push({ channel: c.name, topic: t.name, from: m.from, time: m.time, text: m.text });
+                }
+              });
+            });
+          });
+          return Promise.resolve(out);
+        },
+        send: function (channel, topic, text) {
+          var c = demoChannel(channel);
+          var t = null;
+          for (var i = 0; i < c.topics.length; i++) if (c.topics[i].name === topic) t = c.topics[i];
+          if (!t) { t = { name: topic, messages: [] }; c.topics.push(t); }
+          var msg = { from: "Sam", time: nowTime(), text: text };
+          t.messages.push(msg);
+          return Promise.resolve(msg);
+        },
+        getPresence: function () { return Promise.resolve(DEMO_PRESENCE.slice()); },
+        testConnection: function () {
+          return Promise.resolve({ ok: false, demo: true, message: "Demo mode is on. Switch to Live data above and use Test connection to check the real server." });
+        }
+      };
+
+      /* ---------------- Live adapter (Zulip REST API) ---------------- */
+      function liveConfig() { return state.config; }
+      function authHeader() {
+        var c = liveConfig();
+        return "Basic " + btoa(unescape(encodeURIComponent(c.email + ":" + c.key)));
+      }
+      function apiUrl(path) {
+        return liveConfig().site.replace(/\/+$/, "") + path;
+      }
+      function apiGet(path) {
+        return fetch(apiUrl(path), { headers: { "Authorization": authHeader() } }).then(function (r) {
+          if (!r.ok) throw new Error("Server returned HTTP " + r.status);
+          return r.json();
+        });
+      }
+      function fmtTime(tsSeconds) {
+        var d = new Date(tsSeconds * 1000);
+        var h = d.getHours(), m = d.getMinutes();
+        var ap = h >= 12 ? "pm" : "am"; h = h % 12; if (h === 0) h = 12;
+        return h + ":" + (m < 10 ? "0" : "") + m + " " + ap;
+      }
+      function stripHtml(html) {
+        var div = document.createElement("div");
+        div.innerHTML = html || "";
+        return (div.textContent || "").trim();
+      }
+
+      var liveAdapter = {
+        _streams: [],
+        getChannels: function () {
+          var self = this;
+          return Promise.all([
+            apiGet("/api/v1/streams"),
+            apiGet("/api/v1/users/me/unread_messages").catch(function () { return null; })
+          ]).then(function (res) {
+            var streams = (res[0] && res[0].streams) || [];
+            self._streams = streams;
+            var counts = {};
+            var unread = res[1] && res[1].unread_msgs;
+            if (unread && unread.streams) {
+              unread.streams.forEach(function (s) {
+                counts[s.stream_id] = (counts[s.stream_id] || 0) + (s.unread_message_ids || []).length;
+              });
+            }
+            return streams.map(function (s) {
+              return { id: s.stream_id, name: s.name, desc: s.description || "", unread: counts[s.stream_id] || 0 };
+            });
+          });
+        },
+        getChannel: function (name) {
+          var stream = null;
+          for (var i = 0; i < this._streams.length; i++) if (this._streams[i].name === name) stream = this._streams[i];
+          if (!stream) return Promise.reject(new Error("Channel not found on the server."));
+          return apiGet("/api/v1/users/me/" + stream.stream_id + "/topics").then(function (res) {
+            var topics = ((res && res.topics) || []).slice(0, 8);
+            var jobs = topics.map(function (t) {
+              var narrow = encodeURIComponent(JSON.stringify([
+                { operator: "channel", operand: name },
+                { operator: "topic", operand: t.name }
+              ]));
+              return apiGet("/api/v1/messages?anchor=newest&num_before=100&num_after=0&narrow=" + narrow)
+                .then(function (mr) {
+                  return {
+                    name: t.name,
+                    messages: ((mr && mr.messages) || []).map(function (m) {
+                      return { from: m.sender_full_name, time: fmtTime(m.timestamp), text: stripHtml(m.content) };
+                    })
+                  };
+                })
+                .catch(function () { return { name: t.name, messages: [] }; });
+            });
+            return Promise.all(jobs).then(function (loaded) {
+              return { name: name, desc: stream.description || "", topics: loaded.filter(function (t) { return t.messages.length > 0; }) };
+            });
+          });
+        },
+        search: function (query) {
+          var narrow = encodeURIComponent(JSON.stringify([{ operator: "search", operand: query }]));
+          return apiGet("/api/v1/messages?anchor=newest&num_before=100&num_after=0&narrow=" + narrow).then(function (mr) {
+            return ((mr && mr.messages) || []).map(function (m) {
+              return { channel: m.display_recipient, topic: m.subject, from: m.sender_full_name, time: fmtTime(m.timestamp), text: stripHtml(m.content) };
+            });
+          });
+        },
+        send: function (channel, topic, text) {
+          var body = new URLSearchParams();
+          body.set("type", "channel");
+          body.set("to", channel);
+          body.set("topic", topic);
+          body.set("content", text);
+          return fetch(apiUrl("/api/v1/messages"), {
+            method: "POST",
+            headers: { "Authorization": authHeader(), "Content-Type": "application/x-www-form-urlencoded" },
+            body: body.toString()
+          }).then(function (r) {
+            if (!r.ok) throw new Error("Server returned HTTP " + r.status);
+            return r.json();
+          }).then(function () {
+            return { from: "You", time: nowTime(), text: text };
+          });
+        },
+        getPresence: function () {
+          var email = liveConfig().email;
+          if (!email) return Promise.resolve([]);
+          return apiGet("/api/v1/users/" + encodeURIComponent(email) + "/presence").then(function (res) {
+            var p = res && res.presence;
+            var status = "offline";
+            if (p) {
+              var keys = Object.keys(p);
+              for (var i = 0; i < keys.length; i++) {
+                if (p[keys[i]].status === "active") { status = "active"; break; }
+                if (p[keys[i]].status === "idle") status = "idle";
+              }
+            }
+            return [{ name: email, status: status, note: "Bot account presence. Member presence loads per member from the same endpoint once the client knows each member's email." }];
+          }).catch(function () { return []; });
+        },
+        testConnection: function () {
+          var c = liveConfig();
+          if (!c.site || !c.email || !c.key) {
+            return Promise.resolve({ ok: false, message: "Add the server URL, bot email and API key first, then test." });
+          }
+          return apiGet("/api/v1/users/me").then(function (me) {
+            return { ok: true, message: "Connected. Signed in as " + (me.full_name || me.email || "the bot account") + (me.email ? " (" + me.email + ")" : "") + "." };
+          }).catch(function (err) {
+            return { ok: false, message: "Could not reach the server: " + err.message + ". Check the URL, that this device is on the same Tailscale network, and that the bot email and API key are right." };
+          });
+        }
+      };
+
+      function Data() {
+        return state.mode === "live" ? liveAdapter : demoAdapter;
+      }
+
+      /* ---------------- State + config ---------------- */
+      // Under Tauri (MINNOWS on Windows) the config comes from the app:
+      // the settings file and the OS credential store, injected before
+      // this script runs. The bot key never touches localStorage.
+      var IS_TAURI = typeof window.__MINNOWS_TEAMCHAT_CONFIG__ !== "undefined";
+      var TAURI_CONFIG = IS_TAURI ? window.__MINNOWS_TEAMCHAT_CONFIG__ : null;
+      var LS_KEY = "teamchat.config.v1";
+      function loadConfig() {
+        var fallback = { site: "", email: "", key: "", mode: "demo" };
+        if (IS_TAURI) {
+          return {
+            site: TAURI_CONFIG.site || fallback.site,
+            email: TAURI_CONFIG.email || "",
+            key: TAURI_CONFIG.key || "",
+            mode: TAURI_CONFIG.mode === "live" ? "live" : "demo"
+          };
+        }
+        try {
+          var raw = localStorage.getItem(LS_KEY);
+          if (!raw) return fallback;
+          var parsed = JSON.parse(raw);
+          return {
+            site: parsed.site || fallback.site,
+            email: parsed.email || "",
+            key: parsed.key || "",
+            mode: parsed.mode === "live" ? "live" : "demo"
+          };
+        } catch (e) { return fallback; }
+      }
+      function invokeTauri(cmd, args) {
+        return window.__TAURI_INTERNALS__.invoke(cmd, args || {});
+      }
+      function saveConfig() {
+        if (IS_TAURI) {
+          // Fire and forget: the key is saved to the OS credential store,
+          // the rest to the app's settings file. Nothing goes to localStorage.
+          invokeTauri("tc_set_config", { config: state.config }).catch(function () {});
+          return;
+        }
+        try { localStorage.setItem(LS_KEY, JSON.stringify(state.config)); } catch (e) {}
+      }
+
+      var state = {
+        config: loadConfig(),
+        mode: "demo",
+        channels: [],
+        currentChannel: "agent-team",
+        currentTopic: "",
+        channelCache: {},
+        searchQuery: "",
+        presence: []
+      };
+      state.mode = state.config.mode;
+
+      function nowTime() {
+        var d = new Date(), h = d.getHours(), m = d.getMinutes();
+        var ap = h >= 12 ? "pm" : "am"; h = h % 12; if (h === 0) h = 12;
+        return h + ":" + (m < 10 ? "0" : "") + m + " " + ap;
+      }
+
+      /* ---------------- Rendering helpers ---------------- */
+      function esc(s) {
+        return String(s == null ? "" : s)
+          .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+      function renderText(text) {
+        var safe = esc(text);
+        safe = safe.replace(/`([^`]+)`/g, "<code>$1</code>");
+        safe = safe.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+        var blocks = safe.split(/\n{2,}/).map(function (block) {
+          var lines = block.split(/\n/);
+          var isList = lines.length > 1 && lines.every(function (l) { return /^[-•] /.test(l); });
+          if (isList) {
+            return "<ul>" + lines.map(function (l) { return "<li>" + l.replace(/^[-•] /, "") + "</li>"; }).join("") + "</ul>";
+          }
+          return "<p>" + lines.join("<br>") + "</p>";
+        });
+        return blocks.join("");
+      }
+      function avatarHtml(name, extraClass) {
+        var p = personOf(name);
+        return '<div class="avatar ' + (extraClass || "") + '" style="background:' + p.color + '" aria-hidden="true">' + esc(p.initials) + "</div>";
+      }
+      function totalUnread() {
+        return state.channels.reduce(function (n, c) { return n + (c.unread || 0); }, 0);
+      }
+
+      var els = {};
+      ["channelList", "messages", "presenceList", "presenceNote", "headName", "headDesc",
+       "searchInput", "topicInput", "composeInput", "composeForm", "composeStatus",
+       "demoBadge", "modeDot", "modeLabel", "railDot", "clearSearchBtn",
+       "sidebar", "presencePanel", "dockTabs", "dockLatest", "dockForm", "dockInput",
+       "cfgSite", "cfgEmail", "cfgKey", "testResult", "modeDemo", "modeLive",
+       "settingsPanel", "scrim", "sendBtn"].forEach(function (id) { els[id] = document.getElementById(id); });
+
+      function renderChannels() {
+        els.channelList.innerHTML = state.channels.map(function (c) {
+          var active = state.currentChannel === c.name && !state.searchQuery;
+          return '<button class="channel-item' + (active ? " active" : "") + '" data-channel="' + esc(c.name) + '">' +
+            '<span class="hash">#</span><span class="cname">' + esc(c.name) + "</span>" +
+            (c.unread > 0 ? '<span class="unread-badge">' + c.unread + "</span>" : "") +
+            "</button>";
+        }).join("");
+        var total = totalUnread();
+        els.railDot.classList.toggle("show", total > 0);
+        renderDockTabs();
+      }
+
+      function messageHtml(m, showContext) {
+        var p = personOf(m.from);
+        var ctx = showContext ? '<div class="msg-context">in <b>#' + esc(m.channel || "") + "</b> · " + esc(m.topic || "") + "</div>" : "";
+        return '<article class="msg">' + avatarHtml(m.from) +
+          '<div class="msg-body">' + ctx +
+          '<div class="msg-meta"><span class="msg-name">' + esc(m.from) + "</span>" +
+          (p.role ? '<span class="msg-role">' + esc(p.role) + "</span>" : "") +
+          '<span class="msg-time">' + esc(m.time) + "</span></div>" +
+          '<div class="msg-text">' + renderText(m.text) + "</div>" +
+          "</div></article>";
+      }
+
+      function renderChannelView(detail) {
+        els.headName.textContent = "# " + detail.name;
+        els.headDesc.textContent = detail.desc || "";
+        els.clearSearchBtn.hidden = true;
+        if (!detail.topics.length) {
+          els.messages.innerHTML = '<div class="empty-state"><h3>No messages yet</h3><p>Nothing has been posted in this channel yet. Send the first message below.</p></div>';
+          return;
+        }
+        var html = '<div class="day-note">Today</div>';
+        detail.topics.forEach(function (t) {
+          var selected = state.currentTopic === t.name;
+          html += '<div class="topic-group"><div class="topic-header' + (selected ? " selected" : "") + '" data-topic="' + esc(t.name) + '" role="button" tabindex="0" title="Reply in this topic">' +
+            '<span class="t-name">' + esc(t.name) + '</span><span class="t-count">' + t.messages.length + (t.messages.length === 1 ? " message" : " messages") + "</span>" +
+            '<span class="t-hint">' + (selected ? "Composing here" : "Click to reply here") + "</span></div>";
+          t.messages.forEach(function (m) { html += messageHtml(m, false); });
+          html += "</div>";
+        });
+        els.messages.innerHTML = html;
+        els.messages.querySelectorAll(".topic-header").forEach(function (h) {
+          function pick() { setTopic(h.getAttribute("data-topic")); }
+          h.addEventListener("click", pick);
+          h.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+        });
+      }
+
+      function renderSearchView(query, results) {
+        els.headName.textContent = "Search";
+        els.headDesc.textContent = results.length + (results.length === 1 ? " result" : " results") + " for \u201C" + query + "\u201D";
+        els.clearSearchBtn.hidden = false;
+        if (!results.length) {
+          els.messages.innerHTML = '<div class="empty-state"><h3>No matches</h3><p>No messages mention \u201C' + esc(query) + '\u201D. Try a different word.</p></div>';
+          return;
+        }
+        els.messages.innerHTML = results.map(function (m) { return messageHtml(m, true); }).join("");
+      }
+
+      function renderPresence() {
+        els.presenceList.innerHTML = state.presence.map(function (p) {
+          var person = personOf(p.name);
+          return '<div class="person">' +
+            '<div class="avatar" style="background:' + person.color + '">' + esc(person.initials) +
+            '<span class="p-dot ' + p.status + '"></span></div>' +
+            '<div><div class="p-name">' + esc(p.name) + '</div><div class="p-note">' + esc(p.note || "") + "</div></div></div>";
+        }).join("");
+        els.presenceNote.textContent = state.mode === "live"
+          ? "Live presence comes from the server, per member."
+          : "Demo presence — live status appears here once the bot is connected.";
+      }
+
+      function latestMessage() {
+        if (state.mode !== "demo") return null;
+        var best = null;
+        demoData.channels.forEach(function (c) {
+          c.topics.forEach(function (t) {
+            t.messages.forEach(function (m) { best = { channel: c.name, topic: t.name, from: m.from, time: m.time, text: m.text }; });
+          });
+        });
+        return best;
+      }
+
+      function renderDockTabs() {
+        els.dockTabs.innerHTML = state.channels.map(function (c) {
+          return '<button class="dock-tab' + (state.currentChannel === c.name ? " active" : "") + '" data-channel="' + esc(c.name) + '" type="button">' +
+            "#" + esc(c.name) + (c.unread > 0 ? '<span class="u-dot" aria-label="' + c.unread + ' unread"></span>' : "") + "</button>";
+        }).join("");
+        els.dockTabs.querySelectorAll(".dock-tab").forEach(function (b) {
+          b.addEventListener("click", function () { openChannel(b.getAttribute("data-channel")); });
+        });
+        var latest = latestMessage();
+        if (latest) {
+          els.dockLatest.innerHTML = avatarHtml(latest.from) +
+            '<span class="dl-name">' + esc(latest.from) + '</span>' +
+            '<span class="dl-text">' + esc(latest.text.replace(/\*\*/g, "").replace(/`/g, "")) + '</span>' +
+            '<span class="dl-where">#' + esc(latest.channel) + " · " + esc(latest.topic) + "</span>";
+        } else {
+          els.dockLatest.innerHTML = '<span class="dl-text">Latest messages appear here in live mode once the bot is connected.</span>';
+        }
+      }
+
+      /* ---------------- Actions ---------------- */
+      function setStatus(msg, kind) {
+        els.composeStatus.textContent = msg || "";
+        els.composeStatus.className = "compose-status" + (kind ? " " + kind : "");
+      }
+
+      function setTopic(topic) {
+        state.currentTopic = topic || "";
+        els.topicInput.value = state.currentTopic;
+        document.querySelectorAll(".topic-header").forEach(function (h) {
+          h.classList.toggle("selected", h.getAttribute("data-topic") === state.currentTopic);
+          var hint = h.querySelector(".t-hint");
+          if (hint) hint.textContent = h.getAttribute("data-topic") === state.currentTopic ? "Composing here" : "Click to reply here";
+        });
+        els.composeInput.focus();
+      }
+
+      function loadChannel(name, keepScrollTop) {
+        return Data().getChannel(name).then(function (detail) {
+          state.channelCache[name] = detail;
+          if (!state.currentTopic && detail.topics.length) {
+            state.currentTopic = detail.topics[detail.topics.length - 1].name;
+            els.topicInput.value = state.currentTopic;
+          }
+          renderChannelView(detail);
+          if (!keepScrollTop) els.messages.scrollTop = els.messages.scrollHeight;
+          els.composeInput.placeholder = "Message # " + name;
+          renderDockTabs();
+        }).catch(function (err) {
+          els.messages.innerHTML = '<div class="empty-state"><h3>Could not load this channel</h3><p>' + esc(err.message) + "</p></div>";
+        });
+      }
+
+      function openChannel(name) {
+        state.searchQuery = "";
+        els.searchInput.value = "";
+        state.currentChannel = name;
+        state.currentTopic = "";
+        els.topicInput.value = "";
+        state.channels.forEach(function (c) { if (c.name === name) c.unread = 0; });
+        renderChannels();
+        setStatus("");
+        loadChannel(name);
+        els.sidebar.classList.remove("open");
+      }
+
+      function refreshChannels(selectFirst) {
+        return Data().getChannels().then(function (channels) {
+          state.channels = channels;
+          if (!channels.length) {
+            els.channelList.innerHTML = "";
+            els.messages.innerHTML = '<div class="empty-state"><h3>No channels found</h3><p>' +
+              (state.mode === "live"
+                ? "The server returned no channels for this bot account. Check the bot is a member of the channels you expect, or switch back to Demo data in settings."
+                : "No demo channels loaded.") + "</p></div>";
+            renderDockTabs();
+            return;
+          }
+          var names = channels.map(function (c) { return c.name; });
+          if (selectFirst || names.indexOf(state.currentChannel) === -1) state.currentChannel = names[0];
+          /* The channel being displayed counts as opened: clear its unread. */
+          state.channels.forEach(function (c) { if (c.name === state.currentChannel) c.unread = 0; });
+          renderChannels();
+          if (!state.searchQuery) loadChannel(state.currentChannel);
+        }).catch(function (err) {
+          els.messages.innerHTML = '<div class="empty-state"><h3>Could not load channels</h3><p>' + esc(err.message) + "</p></div>";
+        });
+      }
+
+      function refreshPresence() {
+        Data().getPresence().then(function (p) { state.presence = p; renderPresence(); }).catch(function () {});
+      }
+
+      function doSearch(query) {
+        state.searchQuery = query;
+        renderChannels();
+        Data().search(query).then(function (results) {
+          if (state.searchQuery !== query) return;
+          renderSearchView(query, results);
+        }).catch(function (err) {
+          els.messages.innerHTML = '<div class="empty-state"><h3>Search failed</h3><p>' + esc(err.message) + "</p></div>";
+        });
+      }
+
+      function sendCurrent(text) {
+        var topic = (els.topicInput.value || "").trim() || "general";
+        state.currentTopic = topic;
+        els.topicInput.value = topic;
+        setStatus("Sending…");
+        els.sendBtn.disabled = true;
+        return Data().send(state.currentChannel, topic, text).then(function () {
+          els.composeInput.value = "";
+          autoGrow();
+          setStatus(state.mode === "live" ? "Sent." : "Posted to # " + state.currentChannel + " · " + topic + " (demo — stored only in this page).", "ok");
+          state.channelCache[state.currentChannel] = null;
+          return loadChannel(state.currentChannel);
+        }).catch(function (err) {
+          setStatus("Could not send: " + err.message, "err");
+        }).then(function () { els.sendBtn.disabled = false; });
+      }
+
+      /* ---------------- Mode + settings ---------------- */
+      function applyMode() {
+        var live = state.mode === "live";
+        els.demoBadge.hidden = live;
+        els.modeDot.classList.toggle("live", live);
+        els.modeLabel.textContent = live ? "Live data" : "Demo data";
+        els.modeDemo.classList.toggle("active", !live);
+        els.modeLive.classList.toggle("active", live);
+        document.title = "Team Chat";
+      }
+      function setMode(mode) {
+        state.mode = mode;
+        state.config.mode = mode;
+        saveConfig();
+        state.channelCache = {};
+        state.searchQuery = "";
+        els.searchInput.value = "";
+        applyMode();
+        refreshChannels(true);
+        refreshPresence();
+      }
+
+      function openSettings() { els.settingsPanel.classList.add("open"); els.scrim.classList.add("open"); }
+      function closeSettings() { els.settingsPanel.classList.remove("open"); els.scrim.classList.remove("open"); }
+
+      function setDocked(on) {
+        document.body.classList.toggle("docked", on);
+        if (on) renderDockTabs();
+        else { els.sidebar.classList.remove("open"); }
+      }
+
+      // Under Tauri, report the docked state and strip height to the app
+      // so it can lay the panel out; the app shrinks the Muse page to fit.
+      // Mirrors the Electron preload (electron/team-chat-preload.js).
+      var STRIP_FALLBACK_HEIGHT = 136;
+      function stripHeight() {
+        var strip = document.querySelector(".dock-strip");
+        return strip ? strip.offsetHeight : STRIP_FALLBACK_HEIGHT;
+      }
+      function reportMode() {
+        if (!IS_TAURI) return;
+        var docked = document.body.classList.contains("docked");
+        invokeTauri("tc_mode", {
+          docked: docked,
+          strip_height: docked ? stripHeight() : STRIP_FALLBACK_HEIGHT
+        }).catch(function () {});
+      }
+      if (IS_TAURI) {
+        // Start docked: the panel's resting state is the strip.
+        document.body.classList.add("docked");
+        reportMode();
+        // From here on, the client's own Expand / Dock buttons drive the mode.
+        new MutationObserver(reportMode).observe(document.body, {
+          attributes: true,
+          attributeFilter: ["class"]
+        });
+        window.addEventListener("resize", reportMode);
+      }
+
+      /* ---------------- Wiring ---------------- */
+      els.channelList.addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-channel]");
+        if (btn) openChannel(btn.getAttribute("data-channel"));
+      });
+
+      var searchTimer = null;
+      els.searchInput.addEventListener("input", function () {
+        var q = els.searchInput.value.trim();
+        clearTimeout(searchTimer);
+        if (!q) {
+          state.searchQuery = "";
+          renderChannels();
+          var cached = state.channelCache[state.currentChannel];
+          if (cached) renderChannelView(cached); else loadChannel(state.currentChannel);
+          return;
+        }
+        searchTimer = setTimeout(function () { doSearch(q); }, 220);
+      });
+      els.clearSearchBtn.addEventListener("click", function () {
+        els.searchInput.value = "";
+        state.searchQuery = "";
+        renderChannels();
+        loadChannel(state.currentChannel);
+        els.searchInput.focus();
+      });
+
+      function autoGrow() {
+        els.composeInput.style.height = "auto";
+        els.composeInput.style.height = Math.min(els.composeInput.scrollHeight, 130) + "px";
+      }
+      els.composeInput.addEventListener("input", autoGrow);
+      els.composeInput.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          els.composeForm.requestSubmit();
+        }
+      });
+      els.composeForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var text = els.composeInput.value.trim();
+        if (!text) return;
+        sendCurrent(text);
+      });
+      els.topicInput.addEventListener("change", function () { state.currentTopic = els.topicInput.value.trim(); });
+
+      els.dockForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var text = els.dockInput.value.trim();
+        if (!text) return;
+        var topic = state.currentTopic || "general";
+        Data().send(state.currentChannel, topic, text).then(function () {
+          els.dockInput.value = "";
+          state.channelCache[state.currentChannel] = null;
+          renderDockTabs();
+        }).catch(function () {});
+      });
+
+      document.getElementById("dockBtn").addEventListener("click", function () { setDocked(true); });
+      document.getElementById("railDock").addEventListener("click", function () { setDocked(true); });
+      document.getElementById("expandBtn").addEventListener("click", function () { setDocked(false); });
+      document.getElementById("railSettings").addEventListener("click", openSettings);
+      document.getElementById("closeSettings").addEventListener("click", closeSettings);
+      els.scrim.addEventListener("click", function () { closeSettings(); els.presencePanel.classList.remove("open"); els.sidebar.classList.remove("open"); });
+      document.getElementById("railChannels").addEventListener("click", function () {
+        if (window.innerWidth <= 680) els.sidebar.classList.toggle("open");
+        else els.searchInput.focus();
+      });
+      document.getElementById("railSearch").addEventListener("click", function () {
+        if (window.innerWidth <= 680) els.sidebar.classList.add("open");
+        els.searchInput.focus();
+      });
+      function togglePresence() {
+        if (window.innerWidth <= 1020) { els.presencePanel.classList.toggle("open"); els.scrim.classList.toggle("open", els.presencePanel.classList.contains("open")); }
+      }
+      document.getElementById("railPeople").addEventListener("click", togglePresence);
+      document.getElementById("peopleBtn").addEventListener("click", togglePresence);
+      document.getElementById("closePresence").addEventListener("click", function () { els.presencePanel.classList.remove("open"); els.scrim.classList.remove("open"); });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") { closeSettings(); els.presencePanel.classList.remove("open"); els.sidebar.classList.remove("open"); els.scrim.classList.remove("open"); }
+      });
+
+      els.modeDemo.addEventListener("click", function () { if (state.mode !== "demo") setMode("demo"); });
+      els.modeLive.addEventListener("click", function () { if (state.mode !== "live") setMode("live"); });
+
+      els.cfgSite.value = state.config.site;
+      els.cfgEmail.value = state.config.email;
+      els.cfgKey.value = state.config.key;
+
+      document.getElementById("saveCfg").addEventListener("click", function () {
+        state.config.site = els.cfgSite.value.trim();
+        state.config.email = els.cfgEmail.value.trim();
+        state.config.key = els.cfgKey.value;
+        saveConfig();
+        els.testResult.className = "test-result show ok";
+        els.testResult.innerHTML = "<b>Saved.</b> " + (IS_TAURI ? "The bot key is kept in this PC's credential store. " : "Details are kept only in this browser. ") +
+          (state.mode === "live" ? "Reloading from the live server…" : "Switch to Live data to use them.");
+        if (state.mode === "live") { refreshChannels(true); refreshPresence(); }
+      });
+      document.getElementById("clearCfg").addEventListener("click", function () {
+        state.config.email = ""; state.config.key = "";
+        els.cfgEmail.value = ""; els.cfgKey.value = "";
+        saveConfig();
+        els.testResult.className = "test-result show ok";
+        els.testResult.innerHTML = "<b>Cleared.</b> The saved bot email and API key were removed from " + (IS_TAURI ? "this PC's credential store." : "this browser.");
+      });
+      document.getElementById("testConn").addEventListener("click", function () {
+        state.config.site = els.cfgSite.value.trim() || state.config.site;
+        state.config.email = els.cfgEmail.value.trim();
+        state.config.key = els.cfgKey.value;
+        els.testResult.className = "test-result show";
+        els.testResult.style.display = "block";
+        els.testResult.innerHTML = "Testing…";
+        var adapter = state.mode === "live" ? liveAdapter : demoAdapter;
+        adapter.testConnection().then(function (res) {
+          els.testResult.className = "test-result show " + (res.ok ? "ok" : "err");
+          els.testResult.innerHTML = "<b>" + (res.ok ? "Connection works." : "Not connected.") + "</b> " + esc(res.message);
+        });
+      });
+
+      /* ---------------- Boot ---------------- */
+      if (IS_TAURI) {
+        var keyHint = document.getElementById("keyHint");
+        if (keyHint) keyHint.textContent = "Stored in this PC's credential store (Windows Credential Manager). It is sent only to the server URL above, as the password in HTTP Basic auth.";
+      }
+      applyMode();
+      refreshChannels(false);
+      refreshPresence();
+    </script>
+  </body>
+</html>

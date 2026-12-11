@@ -1,0 +1,52 @@
+{
+  "name": "minnows",
+  "productName": "MINNOWS",
+  "private": true,
+  "version": "0.2.1",
+  "description": "MINNOWS: Muse as a desktop app, on Windows and Linux. Unofficial.",
+  "license": "Apache-2.0",
+  "homepage": "https://minnows.dev",
+  "author": "MINNOWS <bugs@minnows.dev>",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "node build.js"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "dev.minnows.electron",
+    "productName": "MINNOWS",
+    "copyright": "MINNOWS contributors. Unofficial; not made by Meta.",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["main.js", "core.js", "own-preload.js", "team-chat-preload.js", "package.json"],
+    "extraResources": [
+      { "from": "../ui", "to": "ui" },
+      { "from": "../src-tauri/icons/tray.png", "to": "icons/tray.png" },
+      { "from": "../src-tauri/icons/128x128.png", "to": "icons/128x128.png" },
+      { "from": "build/core", "to": ".", "filter": ["minnows-core*"] }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "../src-tauri/icons/icon.ico",
+      "artifactName": "MINNOWS-Electron-${version}-setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "MINNOWS (Electron)",
+      "uninstallDisplayName": "MINNOWS (Electron)"
+    },
+    "linux": {
+      "target": ["AppImage", "deb"],
+      "icon": "../src-tauri/icons/icon.png",
+      "category": "Network",
+      "executableName": "minnows",
+      "synopsis": "Muse as a desktop app. Unofficial.",
+      "artifactName": "MINNOWS-${version}-${arch}.${ext}"
+    },
+    "deb": { "depends": ["libnss3", "libgtk-3-0", "libxss1", "libasound2t64 | libasound2"] }
+  }
+}

@@ -1,0 +1,43 @@
+[package]
+name = "minnows-core"
+version = "0.1.0"
+description = "MINNOWS Computer Access: the engine shared by the Windows and Linux apps."
+edition = "2021"
+license = "Apache-2.0"
+homepage = "https://minnows.dev"
+repository = "https://github.com/marcgough/minnows"
+authors = ["Marc Gough"]
+
+[lib]
+name = "minnows_core"
+path = "src/lib.rs"
+
+# The helper the Electron app runs: Computer Access in its own process,
+# spoken to over its standard input and output.
+[[bin]]
+name = "minnows-core"
+path = "src/bin/minnows-core.rs"
+
+[dependencies]
+russh = { version = "0.66.1", default-features = false, features = ["ring", "cipher-aes-gcm", "cipher-aes-ctr", "kex-ecdh", "key-ecdsa"] }
+russh-sftp = "4.0.0"
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "net", "fs", "io-util", "io-std", "sync", "macros", "time", "process"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.157"
+async-trait = "0.1.92"
+if-addrs = "0.15.0"
+rand = "0.10"
+png = "0.18"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging"] }
+
+[dev-dependencies]
+tokio = { version = "1.54.1", features = ["test-util"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-la-remove-folder"
+description = "Enables the la_remove_folder command without any pre-configured scope."
+commands.allow = ["la_remove_folder"]
+
+[[permission]]
+identifier = "deny-la-remove-folder"
+description = "Denies the la_remove_folder command without any pre-configured scope."
+commands.deny = ["la_remove_folder"]

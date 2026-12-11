@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MINNOWS: brings Muse to Windows and Linux</title>
+<meta name="description" content="MINNOWS is a free, open source Windows and Linux app for Muse. Its own window, a tray icon and a hotkey, and, only if you turn it on, careful access to the folders and commands you choose.">
+<link rel="icon" href="favicon.ico">
+<meta property="og:title" content="MINNOWS: brings Muse to Windows and Linux">
+<meta property="og:description" content="A free, open source Windows and Linux app for Muse. Unofficial.">
+<meta property="og:url" content="https://minnows.dev/">
+<style>
+  /* Prompt SemiBold (Cadson Demak) and Montserrat SemiBold (The Montserrat
+     Project Authors), both under the SIL Open Font Licence 1.1. */
+  @font-face { font-family: "Prompt SB"; src: url("assets/Prompt-SemiBold.ttf") format("truetype"); font-display: swap; }
+  @font-face { font-family: "Prompt B"; src: url("assets/Prompt-Bold.ttf") format("truetype"); font-display: swap; }
+  @font-face { font-family: "Prompt R"; src: url("assets/Prompt-Regular.ttf") format("truetype"); font-display: swap; }
+  @font-face { font-family: "Montserrat SB"; src: url("assets/Montserrat-SemiBold.ttf") format("truetype"); font-display: swap; }
+
+  :root {
+    --paper: #ffffff;
+    --bar: #f2f2f0;      /* the app's title bar */
+    --ink: #000000;
+    --soft: #5e5e5a;     /* 6.6:1 on white */
+    --line: #000000;
+    --measure: 34rem;
+    --gutter: clamp(1.25rem, 4vw, 3rem);
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 1.0625rem/1.6 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  img, svg { display: block; max-width: 100%; }
+  .wrap { max-width: 72rem; margin: 0 auto; padding: 0 var(--gutter); }
+  .skip { position: absolute; left: -999px; }
+  .skip:focus { left: 1rem; top: 1rem; background: var(--paper); padding: .5rem 1rem; z-index: 9; }
+
+  /* Headings in the wordmark's face, at the wordmark's spacing. */
+  h1, h2, h3 { font-family: "Prompt SB", "Segoe UI", sans-serif; font-weight: 600; letter-spacing: -0.025em; word-spacing: -0.04em; font-kerning: normal; line-height: 1.08; margin: 0; }
+  h1 { font-size: clamp(2.6rem, 6.4vw, 5.2rem); }
+  h2 { font-size: clamp(1.9rem, 3.6vw, 2.9rem); }
+  h3 { font-size: 1.25rem; letter-spacing: -0.01em; }
+  p { margin: 0; }
+  .lede { font-size: 1.25rem; line-height: 1.55; max-width: var(--measure); }
+  .soft { color: var(--soft); }
+
+  /* ---------- Header: the site wears the app's own title bar ---------- */
+  /* The header stays at the top while the page scrolls, like the app's own bar. */
+  .bar { position: sticky; top: 0; z-index: 50; background: var(--bar); border-bottom: 1px solid var(--line); }
+  html { scroll-padding-top: 74px; }
+  .bar .wrap { display: flex; align-items: center; height: 73px; gap: 0; }
+  .brand { display: flex; align-items: center; text-decoration: none; flex: none; }
+  .brand img { width: 74px; height: 73px; }
+  .brand svg { width: 238px; height: 73px; overflow: visible; }
+  .brand .name { font-family: "Prompt SB"; font-size: 20.378px; letter-spacing: 0.0755em; fill: var(--ink); }
+  .brand .tag { font-family: "Montserrat SB"; font-size: 4.6234px; letter-spacing: 0.06em; fill: var(--ink); }
+  nav ul { display: flex; list-style: none; margin: 0 0 0 1.5rem; padding: 0; }
+  nav li { display: flex; align-items: center; }
+  nav li::before { content: ""; width: 1px; height: 18px; background: var(--ink); }
+  nav a {
+    display: block; padding: 0 1.35rem; line-height: 73px; text-decoration: none;
+    font-family: "Montserrat SB", "Segoe UI", sans-serif; font-size: 0.82rem; letter-spacing: 0.04em;
+  }
+  nav a:hover { text-decoration: underline; }
+  @media (max-width: 860px) { nav { display: none; } }
+  @media (max-width: 420px) { .brand svg { width: 190px; } }
+
+  /* ---------- Hero: headline, then the launch film, then the copy, all centred ---------- */
+  .hero { position: relative; }
+  .hero .wrap { display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: clamp(3rem, 8vh, 5.5rem); padding-bottom: clamp(3rem, 8vh, 5rem); }
+  .hero h1 { font-family: "Prompt B", "Segoe UI", sans-serif; font-weight: 700; letter-spacing: normal; word-spacing: normal; font-size: 2.2rem; line-height: 1.1; }
+  .hero .sub { margin: 0.6em 0 0; font-family: "Prompt R", "Segoe UI", sans-serif; font-weight: 400; font-size: 1.15rem; line-height: 1.35; color: var(--ink); }
+  /* One line each wider than a phone; a phone lets them wrap. */
+  /* Wider than a phone: one line each, both the same width (the film's width, at most 66rem). */
+  @media (min-width: 760px) {
+    .hero { --line: min(66rem, 100vw - 3rem); }
+    .hero h1, .hero .sub { white-space: nowrap; }
+    .hero h1 { font-size: calc(var(--line) / 17.65); }
+    .hero .sub { font-size: calc(var(--line) / 38.6); }
+  }
+  .hero-copy { display: flex; flex-direction: column; align-items: center; }
+  .hero .lede { margin: 0 auto; }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 2.25rem; align-items: center; justify-content: center; }
+  .button {
+    display: inline-flex; align-items: center; gap: 0.6rem; padding: 0.85rem 1.35rem;
+    border: 1px solid var(--ink); border-radius: 7px; text-decoration: none; font-weight: 600;
+    background: var(--paper);
+  }
+  .button.primary { background: var(--ink); color: var(--paper); }
+  .button svg { width: 1.1em; height: 1.1em; fill: currentColor; }
+  .button:hover { text-decoration: underline; }
+  .fine { margin-top: 1rem; font-size: 0.9rem; }
+
+  /* The launch film, framed like the app's window, as wide as the page allows.
+     It plays muted with its captions; the controls turn the sound on. */
+  .intro { width: 100%; max-width: 72rem; margin: clamp(2rem, 5vh, 3.5rem) 0 clamp(2rem, 5vh, 3rem); }
+  .intro .frame { border: 1px solid var(--ink); border-radius: 12px; overflow: hidden; background: #f2f2f0; box-shadow: 0 24px 64px rgba(0,0,0,.12); }
+  .intro video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #f2f2f0; object-fit: cover; }
+  .intro .frame { position: relative; }
+  .intro .play { position: absolute; left: 50%; top: 50%; width: clamp(64px, 9vw, 104px); aspect-ratio: 1; transform: translate(-50%, -50%); border: 0; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; cursor: pointer; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+  .intro .play svg { width: 42%; height: 42%; margin-left: 6%; fill: currentColor; }
+  .intro .play:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+  .intro .play[hidden] { display: none; }
+  .intro figcaption { margin: 0.75rem auto 0; max-width: none; text-align: center; font-size: 0.9rem; }
+
+  /* ---------- Sections ---------- */
+  section { padding: clamp(4rem, 10vw, 7.5rem) 0; }
+  section + section { border-top: 1px solid var(--line); }
+  .head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 2rem 4rem; align-items: start; }
+  .head p { max-width: var(--measure); }
+  @media (max-width: 860px) { .head { grid-template-columns: 1fr; } }
+
+  /* The real title bar, large, with what each part does. */
+  .window { margin-top: 3.5rem; border: 1px solid var(--ink); border-radius: 10px; overflow: hidden; background: var(--paper); }
+  .window .titlebar { background: var(--bar); border-bottom: 1px solid var(--ink); }
+  .window .titlebar svg { width: 100%; height: auto; }
+  .window .titlebar .label { font-family: "Montserrat SB"; font-size: 7px; letter-spacing: 0.04em; }
+  .window .titlebar text.name { font-family: "Prompt SB"; font-size: 20.378px; letter-spacing: 0.0755em; }
+  .window .titlebar text.tag { font-family: "Montserrat SB"; font-size: 4.6234px; letter-spacing: 0.06em; }
+  .window .body { min-height: 9rem; display: grid; place-items: center; padding: 2rem; color: var(--soft); }
+  .parts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2rem; margin: 2.5rem 0 0; padding: 0; list-style: none; }
+  .parts h3 { margin-bottom: 0.4rem; }
+  .parts p { font-size: 0.98rem; }
+  @media (max-width: 860px) { .parts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 480px) { .parts { grid-template-columns: 1fr; } }
+  kbd { font: 600 0.85em "Segoe UI", system-ui, sans-serif; border: 1px solid var(--ink); border-bottom-width: 2px; border-radius: 4px; padding: 0 0.35em; white-space: nowrap; }
+
+  /* Computer Access */
+  .access { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4rem; align-items: start; margin-top: 3.5rem; }
+  @media (max-width: 960px) { .access { grid-template-columns: 1fr; } }
+  .levels { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
+  .levels li { display: grid; grid-template-columns: 9.5rem 1fr; gap: 1.25rem; padding: 1.1rem 0; border-bottom: 1px solid var(--ink); }
+  .levels strong { font-family: "Prompt SB", sans-serif; font-weight: 600; letter-spacing: -0.01em; }
+  .levels p { font-size: 0.98rem; }
+  @media (max-width: 480px) { .levels li { grid-template-columns: 1fr; gap: 0.25rem; } }
+  .rules { margin: 2.5rem 0 0; padding: 0 0 0 1.1rem; max-width: var(--measure); }
+  .rules li { margin: 0.45rem 0; }
+
+  /* A faithful copy of the approval window (ui/approve.html), with an example. */
+  .ask {
+    background: var(--bar); border: 1px solid var(--ink); border-radius: 10px; padding: 20px 22px;
+    font: 14px/1.5 "Segoe UI", system-ui, sans-serif; box-shadow: 10px 10px 0 var(--ink);
+    max-width: 34rem;
+  }
+  .ask .t { font-size: 19px; font-weight: 700; margin: 0 0 2px; font-family: "Segoe UI", system-ui, sans-serif; letter-spacing: 0; }
+  .ask .tier { display: inline-block; padding: 1px 8px; border: 1px solid var(--ink); border-radius: 20px; font-size: 12px; font-weight: 400; margin-left: 8px; vertical-align: 2px; }
+  .ask .small { font-size: 12.5px; color: #6b6f76; }
+  .ask pre { margin: 12px 0 0; padding: 10px 12px; background: #fff; border: 1px solid var(--ink); border-radius: 7px; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.45 Consolas, monospace; min-height: 70px; }
+  .ask dl { margin: 14px 0 0; display: grid; grid-template-columns: 84px 1fr; gap: 6px 10px; }
+  .ask dt { color: #6b6f76; } .ask dd { margin: 0; overflow-wrap: anywhere; }
+  .ask .buttons { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  .ask .b { font: inherit; padding: 8px 14px; border-radius: 7px; border: 1px solid var(--ink); background: #fff; }
+  .ask .b.deny { margin-left: auto; background: var(--ink); color: #fff; }
+  .ask .foot { margin-top: 10px; }
+  figure { margin: 0; }
+  figcaption { margin-top: 1.75rem; font-size: 0.92rem; max-width: 30rem; }
+
+  /* Name */
+  .name-story { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 4rem; align-items: center; }
+  .name-story img { width: min(100%, 22rem); margin: 0 auto; }
+  .name-story dl { margin: 2rem 0 0; display: grid; gap: 1.5rem; max-width: var(--measure); }
+  .name-story dt { font-family: "Prompt SB", sans-serif; font-size: 1.25rem; letter-spacing: -0.01em; }
+  .name-story dd { margin: 0.2rem 0 0; }
+  @media (max-width: 860px) { .name-story { grid-template-columns: 1fr; gap: 2rem; } .name-story img { width: 12rem; margin: 0; } }
+
+  /* Install: a real sequence, so it is numbered. */
+  .steps { counter-reset: step; list-style: none; margin: 3rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem; }
+  .steps li { counter-increment: step; border-top: 1px solid var(--ink); padding-top: 1.1rem; }
+  .steps li::before { content: counter(step); display: block; font-family: "Prompt SB", sans-serif; font-size: 2.6rem; line-height: 1; margin-bottom: 0.9rem; }
+  .steps h3 { margin-bottom: 0.4rem; }
+  .steps p { font-size: 0.98rem; }
+  @media (max-width: 860px) { .steps { grid-template-columns: 1fr; gap: 2rem; } }
+
+  /* Questions */
+  .faq { margin-top: 3rem; border-top: 1px solid var(--ink); max-width: 48rem; }
+  .faq details { border-bottom: 1px solid var(--ink); }
+  .faq summary { cursor: pointer; padding: 1.1rem 0; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 1rem; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: "+"; font-family: "Prompt SB", sans-serif; font-size: 1.3rem; line-height: 1; }
+  .faq details[open] summary::after { content: "\2212"; }
+  .faq details p { padding: 0 0 1.25rem; max-width: var(--measure); }
+
+  footer { background: var(--bar); border-top: 1px solid var(--line); padding: 3rem 0; font-size: 0.92rem; }
+  footer .wrap { display: grid; grid-template-columns: auto 1fr; gap: 1rem 3rem; align-items: start; }
+  footer img { width: 56px; height: 55px; }
+  footer p + p { margin-top: 0.6rem; }
+  footer .links { display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; margin-top: 1rem; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="MINNOWS home">
+      <img src="assets/fish.svg" width="74" height="73" alt="">
+      <svg viewBox="164.477 -521.016 128.619 39.427" aria-hidden="true"><g transform="scale(1 -1)">
+        <text transform="translate(170.266 496.85) scale(1 -1)" class="name">MINNOWS</text>
+        <text transform="translate(174.709 489.335) scale(1 -1)" class="tag">BRINGS MUSE TO WINDOWS &amp; LINUX</text>
+      </g></svg>
+    </a>
+    <nav aria-label="Sections">
+      <ul>
+        <li><a href="#window">The app</a></li>
+        <li><a href="#access">Computer Access</a></li>
+        <li><a href="#install">Install</a></li>
+        <li><a href="https://github.com/marcgough/minnows" target="_blank" rel="noopener">Source</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <div class="hero">
+    <div class="wrap">
+      <h1>Muse for Windows and Linux.</h1>
+      <p class="sub">A full ‘app’ experience with Computer Use and more. Please watch the DEMO.</p>
+      <figure class="intro">
+        <div class="frame">
+          <video src="assets/minnows-intro.mp4" poster="assets/minnows-intro.jpg" playsinline preload="metadata"
+            aria-label="MINNOWS launch film: Eddie the Fox shows what MINNOWS does, with captions"></video>
+          <button class="play" type="button" aria-label="Play the film with sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></button>
+        </div>
+        <figcaption class="soft">MINNOWS is Open Source, Apache 2.0. Free, for Windows and Linux. Unofficial: not made by Meta.</figcaption>
+      </figure>
+      <div class="hero-copy">
+        <div class="actions">
+          <a class="button primary" href="https://github.com/marcgough/minnows/releases/latest" target="_blank" rel="noopener">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7.25 1h1.5v8.19l2.72-2.72 1.06 1.06L8 12.06 3.47 7.53l1.06-1.06 2.72 2.72z"/><path d="M2 13.5h12V15H2z"/></svg>
+            Download for Windows
+          </a>
+          <a class="button" href="https://github.com/marcgough/minnows/releases/tag/linux-0.2.1" target="_blank" rel="noopener">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7.25 1h1.5v8.19l2.72-2.72 1.06 1.06L8 12.06 3.47 7.53l1.06-1.06 2.72 2.72z"/><path d="M2 13.5h12V15H2z"/></svg>
+            Download for Linux
+          </a>
+          <a class="button" href="https://github.com/marcgough/minnows" target="_blank" rel="noopener">Star on GitHub</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section id="window">
+    <div class="wrap">
+      <div class="head">
+        <h2>A proper app, not a tab.</h2>
+        <p class="lede">MINNOWS opens in its own window with its own place on the taskbar. Close it and it waits in the tray. You stay signed in, and only one copy ever runs.</p>
+      </div>
+
+      <figure class="window" aria-label="The MINNOWS title bar">
+        <div class="titlebar">
+          <svg viewBox="124.51 -521.016 595.892 39.427" role="img" aria-label="The MINNOWS title bar: the fish, the name, then Computer Access, Tailscale, Screenshots and Pin. The first three show a green light when they are on."><g transform="scale(1 -1)">
+            <image href="assets/fish.svg" x="124.51" y="-521.016" width="39.967" height="39.427" transform="scale(1 -1)"/>
+            <text transform="translate(170.266 496.85) scale(1 -1)" class="name">MINNOWS</text>
+            <text transform="translate(174.709 489.335) scale(1 -1)" class="tag">BRINGS MUSE TO WINDOWS &amp; LINUX</text>
+            <g stroke="#000" stroke-width="0.5"><path d="M 296.336,506.174 L 296.336,496.43"/><path d="M 412.06100000000004,506.174 L 412.06100000000004,496.43"/><path d="M 487.71314285714294,506.174 L 487.71314285714294,496.43"/><path d="M 574.3301428571428,506.174 L 574.3301428571428,496.43"/></g>
+            <path transform="translate(307.633 495.501) scale(0.022656)" d="M213 427 256 384H427Q444 384 456.5 371.0Q469 358 469 341V128Q469 111 456.5 98.0Q444 85 427 85H85Q68 85 55.5 98.0Q43 111 43 128V384Q43 401 55.5 414.0Q68 427 85 427Z"/>
+            <circle fill="#22b04b" stroke="#f2f2f0" stroke-width="0.6" cx="318.759" cy="505.475" r="1.9"/>
+            <text transform="translate(326.595 498.625) scale(1 -1)" class="label">Computer Access</text>
+            <path transform="translate(424.5540000000001 497.573) scale(0.006473)" d="M1792 288V-32Q1792 -72 1764.0 -100.0Q1736 -128 1696 -128H1376Q1336 -128 1308.0 -100.0Q1280 -72 1280 -32V288Q1280 328 1308.0 356.0Q1336 384 1376 384H1472V576H960V384H1056Q1096 384 1124.0 356.0Q1152 328 1152 288V-32Q1152 -72 1124.0 -100.0Q1096 -128 1056 -128H736Q696 -128 668.0 -100.0Q640 -72 640 -32V288Q640 328 668.0 356.0Q696 384 736 384H832V576H320V384H416Q456 384 484.0 356.0Q512 328 512 288V-32Q512 -72 484.0 -100.0Q456 -128 416 -128H96Q56 -128 28.0 -100.0Q0 -72 0 -32V288Q0 328 28.0 356.0Q56 384 96 384H192V576Q192 628 230.0 666.0Q268 704 320 704H832V896H736Q696 896 668.0 924.0Q640 952 640 992V1312Q640 1352 668.0 1380.0Q696 1408 736 1408H1056Q1096 1408 1124.0 1380.0Q1152 1352 1152 1312V992Q1152 952 1124.0 924.0Q1096 896 1056 896H960V704H1472Q1524 704 1562.0 666.0Q1600 628 1600 576V384H1696Q1736 384 1764.0 356.0Q1792 328 1792 288Z"/>
+            <circle fill="#22b04b" stroke="#f2f2f0" stroke-width="0.6" cx="436.654" cy="506.987" r="1.9"/>
+            <text transform="translate(441.8931428571429 498.73) scale(1 -1)" class="label">Tailscale</text>
+            <path transform="translate(498.95514285714296 497.573) scale(0.006473)" d="M756.5 779.5Q841 864 960.0 864.0Q1079 864 1163.5 779.5Q1248 695 1248.0 576.0Q1248 457 1163.5 372.5Q1079 288 960.0 288.0Q841 288 756.5 372.5Q672 457 672.0 576.0Q672 695 756.5 779.5ZM1664 1280Q1770 1280 1845.0 1205.0Q1920 1130 1920 1024V128Q1920 22 1845.0 -53.0Q1770 -128 1664 -128H256Q150 -128 75.0 -53.0Q0 22 0 128V1024Q0 1130 75.0 1205.0Q150 1280 256 1280H480L531 1416Q550 1465 600.5 1500.5Q651 1536 704 1536H1216Q1269 1536 1319.5 1500.5Q1370 1465 1389 1416L1440 1280ZM643.5 259.5Q775 128 960.0 128.0Q1145 128 1276.5 259.5Q1408 391 1408.0 576.0Q1408 761 1276.5 892.5Q1145 1024 960.0 1024.0Q775 1024 643.5 892.5Q512 761 512.0 576.0Q512 391 643.5 259.5Z"/>
+            <circle fill="#22b04b" stroke="#f2f2f0" stroke-width="0.6" cx="511.884" cy="507.816" r="1.9"/>
+            <text transform="translate(515.6071428571429 498.705) scale(1 -1)" class="label">Screenshots</text>
+            <path transform="translate(586.8231428571428 497.573) scale(0.006473)" d="M480 672V1120Q480 1134 471.0 1143.0Q462 1152 448.0 1152.0Q434 1152 425.0 1143.0Q416 1134 416 1120V672Q416 658 425.0 649.0Q434 640 448.0 640.0Q462 640 471.0 649.0Q480 658 480 672ZM1152 320Q1152 294 1133.0 275.0Q1114 256 1088 256H659L608 -227Q606 -239 597.5 -247.5Q589 -256 577 -256H576Q549 -256 544 -229L468 256H64Q38 256 19.0 275.0Q0 294 0 320Q0 443 78.5 541.5Q157 640 256 640V1152Q204 1152 166.0 1190.0Q128 1228 128.0 1280.0Q128 1332 166.0 1370.0Q204 1408 256 1408H896Q948 1408 986.0 1370.0Q1024 1332 1024.0 1280.0Q1024 1228 986.0 1190.0Q948 1152 896 1152V640Q995 640 1073.5 541.5Q1152 443 1152 320Z"/>
+            <text transform="translate(600.8781428571428 498.6) scale(1 -1)" class="label">Pin</text>
+            <g fill="none" stroke="#000" stroke-width="0.54" stroke-linecap="round"><path d="M 653.6,505.9 L 658.6,505.9"/><rect x="679.704" y="502.894" width="6.126" height="6.062" rx="0.8574"/><path d="M 705.273,503.764 L 709.592,508.083"/><path d="M 705.272,508.084 L 709.592,503.764"/></g>
+          </g></svg>
+        </div>
+        <div class="body"><p>Muse, signed in as you, exactly as on the web.</p></div>
+      </figure>
+
+      <ul class="parts">
+        <li><h3>Computer Access</h3><p>Opens Computer Access, where you choose what Muse may reach. The light turns green while it is on.</p></li>
+        <li><h3>Tailscale</h3><p>Steps you through connecting this PC to your private Tailscale network. The light turns green once it is connected.</p></li>
+        <li><h3>Screenshots</h3><p>Steps you through letting Muse see your screen, asked on your PC first if you like. The light turns green once it is on.</p></li>
+        <li><h3>Pin</h3><p>Keeps MINNOWS above your other windows while you work beside it.</p></li>
+        <li><h3><kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>Space</kbd></h3><p>Shows or hides MINNOWS from anywhere in Windows.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="access">
+    <div class="wrap">
+      <div class="head">
+        <h2>Let your Muse lend a hand on your PC.</h2>
+        <p class="lede">Computer Access is off until you set it up. Then your own Muse can read the folders you share, run the commands you list and, if you allow it, see your screen. Everything else is refused before anyone is asked.</p>
+      </div>
+
+      <div class="access">
+        <div>
+          <ul class="levels">
+            <li><strong>Runs freely</strong><p>Safe things you choose, like <code>git status</code>. Each one is still written to the log.</p></li>
+            <li><strong>Asks once</strong><p>You approve it on the PC, and it runs again without asking for that session.</p></li>
+            <li><strong>Asks every time</strong><p>For anything that matters, like a deploy. Every argument is shown in full.</p></li>
+            <li><strong>Not on the list</strong><p>Refused straight away. There is no command line to fall back on.</p></li>
+          </ul>
+          <ul class="rules">
+            <li>Only your Tailscale network can reach it, and only with a key you added.</li>
+            <li>Commands start on their own, never through a shell, so nothing can be chained on.</li>
+            <li>Each folder is read only, asks before changes, or allows changes. Deleting is always refused.</li>
+            <li>No answer in two minutes counts as no. Questions come one at a time.</li>
+            <li>Every request, answer and settings change goes into a log on your PC.</li>
+          </ul>
+        </div>
+
+        <figure>
+          <div class="ask" aria-label="Example of the approval window">
+            <p class="t">Run the command "deploy"<span class="tier">Asked every time</span></p>
+            <p class="small">Muse is asking. Nothing happens unless you approve it here.</p>
+            <pre>"C:\Program Files\nodejs\npm.cmd" run deploy -- --site docs</pre>
+            <dl><dt>Project</dt><dd>website</dd><dt>Folder</dt><dd>D:\Projects\website</dd></dl>
+            <div class="buttons" aria-hidden="true"><span class="b">Approve once</span><span class="b deny">Deny</span></div>
+            <p class="small foot">Counts as no in 118 s</p>
+          </div>
+          <figcaption class="soft">The question appears in a small window on your PC, never in the chat, so only you can answer it.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="name">
+    <div class="wrap name-story">
+      <img src="assets/fish.svg" alt="The MINNOWS flying fish">
+      <div>
+        <h2>Why a flying fish?</h2>
+        <dl>
+          <div><dt>MINNOWS</dt><dd>Muse in Windows, said quickly.</dd></div>
+          <div><dt>A minnow</dt><dd>A small fish. This is a small app, built by one person, free for anyone to use and improve.</dd></div>
+          <div><dt>Flying fish</dt><dd>It leaves the water and glides. MINNOWS lets Muse leave the browser and live on your desktop.</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="wrap">
+      <div class="head">
+        <h2>Install in a minute.</h2>
+        <p class="lede">On Windows, about 2 MB: it uses the WebView2 runtime that Windows 10 and 11 already have. On Linux, a first preview as an AppImage or a .deb.</p>
+      </div>
+      <ol class="steps">
+        <li><h3>Download</h3><p>Get the installer from the <a href="https://github.com/marcgough/minnows/releases/latest" target="_blank" rel="noopener">latest release</a> on GitHub, or the <a href="https://github.com/marcgough/minnows/releases/tag/linux-0.2.1" target="_blank" rel="noopener">Linux preview</a>.</p></li>
+        <li><h3>Run it</h3><p>Windows may say it doesn't recognise the app, because it isn't code-signed yet. Choose More info, then Run anyway. On Linux, make the AppImage executable and run it, or install the .deb.</p></li>
+        <li><h3>Sign in to Muse</h3><p>On Muse's own page, with your usual account. MINNOWS never sees your password.</p></li>
+      </ol>
+
+      <div class="faq">
+        <details><summary>Is MINNOWS made by Meta?</summary><p>No. It's an independent open source project, not made, endorsed or sponsored by Meta. Muse is their product and trademark; MINNOWS only gives it a home on Windows and Linux.</p></details>
+        <details><summary>Does it collect anything?</summary><p>No. MINNOWS has no server and sends nothing anywhere. Your Muse sign-in stays in the app's own browser profile on your PC.</p></details>
+        <details><summary>Can the Muse website reach my files?</summary><p>No. The web page gets no access to the app or your PC. Computer Access is separate, off by default, set up only in MINNOWS's own window, and answers only to keys you add.</p></details>
+        <details><summary>Do I need Tailscale?</summary><p>Only for Computer Access and screenshots. Muse runs on Meta's computers, so it needs a safe way to reach your PC. Tailscale is a private network between your own devices, free for personal use, and nothing on your PC is opened to the internet. MINNOWS walks you through signing up and connecting. Without it, MINNOWS still works as your Muse app; Muse just can't reach your PC.</p></details>
+        <details><summary>Isn't an official Windows app coming?</summary><p>Microsoft said in October 2026 that a native Muse app is coming to Windows, with no date yet. MINNOWS works today, and stays free and open if you prefer it.</p></details>
+        <details><summary>Does it cost anything?</summary><p>MINNOWS is free. You need your own Muse account.</p></details>
+        <details><summary>Can I help?</summary><p>Yes. A star on <a href="https://github.com/marcgough/minnows" target="_blank" rel="noopener">GitHub</a> helps other people find MINNOWS. The code is there too, under the Apache 2.0 licence. Issues and pull requests are welcome. Found a bug? Email <a href="mailto:bugs@minnows.dev">bugs@minnows.dev</a>. Please report security problems privately, as the security policy there explains.</p></details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <img src="assets/fish.svg" alt="">
+    <div>
+      <p>MINNOWS is free, open source software under the Apache License 2.0. &copy; 2026 Marc Gough.</p>
+      <p class="soft">Unofficial. Not made by, affiliated with, endorsed or sponsored by Meta. Muse and Meta are trademarks of their owner, named here only to say what MINNOWS works with.</p>
+      <p class="links"><a href="mailto:bugs@minnows.dev">Report a bug</a><a href="https://github.com/marcgough/minnows" target="_blank" rel="noopener">Source code</a><a href="https://github.com/marcgough/minnows/releases" target="_blank" rel="noopener">All releases</a><a href="https://github.com/marcgough/minnows/blob/main/LICENSE" target="_blank" rel="noopener">Licence</a><a href="https://github.com/marcgough/minnows/security/policy" target="_blank" rel="noopener">Security policy</a></p>
+    </div>
+  </div>
+</footer>
+<script>
+  // The film waits on its thumbnail; the play button starts it with sound and shows the controls.
+  const intro = document.querySelector('.intro video');
+  const play = document.querySelector('.intro .play');
+  if (intro && play) {
+    play.addEventListener('click', () => { play.hidden = true; intro.controls = true; intro.play(); });
+    intro.addEventListener('ended', () => { intro.controls = false; intro.load(); play.hidden = false; });
+  }
+</script>
+</body>
+</html>

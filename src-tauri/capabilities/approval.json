@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "approval",
+  "description": "What MINNOWS's own approval window may do: see the question that is waiting and answer it. No other window, and no web page, can answer.",
+  "local": true,
+  "windows": ["approval"],
+  "permissions": ["allow-ap-pending", "allow-ap-answer"]
+}

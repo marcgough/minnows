@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-la-forget-session"
+description = "Enables the la_forget_session command without any pre-configured scope."
+commands.allow = ["la_forget_session"]
+
+[[permission]]
+identifier = "deny-la-forget-session"
+description = "Denies the la_forget_session command without any pre-configured scope."
+commands.deny = ["la_forget_session"]

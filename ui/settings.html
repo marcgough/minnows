@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MINNOWS Computer Access</title>
+    <style>
+      :root {
+        --bg: #f2f2f0; --ink: #000000; --soft: #6b6f76; --line: #e2ded4;
+        --card: #ffffff; --ok: #1f7a4d; --warn: #a15c00; --bad: #b3261e;
+        --blue: #000000; --blue-ink: #000000;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; }
+      body {
+        font: 14px/1.5 "Segoe UI", system-ui, sans-serif;
+        background: var(--bg); color: var(--ink); padding: 22px 24px 32px;
+      }
+      h1 { font-size: 20px; margin: 0 0 4px; }
+      h2 { font-size: 15px; margin: 0; }
+      p { margin: 0 0 10px; }
+      .soft { color: var(--soft); }
+      .small { font-size: 12.5px; }
+      section {
+        background: var(--card); border: 1px solid var(--line);
+        border-radius: 10px; padding: 16px; margin-top: 14px;
+      }
+      .row { display: flex; align-items: center; gap: 10px; }
+      .list .row + .row { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+      .list { margin-bottom: 12px; }
+      .list:empty { display: none; }
+      .grow { flex: 1; min-width: 0; }
+      .path { color: var(--soft); font-size: 12.5px; overflow-wrap: anywhere; }
+      button {
+        font: inherit; padding: 6px 12px; border-radius: 7px; cursor: pointer;
+        border: 1px solid var(--ink); background: var(--ink); color: #fff; flex: none;
+      }
+      button.plain { background: transparent; color: var(--ink); border-color: var(--line); }
+      button.text {
+        background: transparent; color: var(--blue-ink); border-color: transparent;
+        padding: 6px 4px; text-decoration: underline;
+      }
+      button:disabled { opacity: 0.45; cursor: default; }
+      button:focus-visible, textarea:focus-visible, input:focus-visible {
+        outline: 2px solid var(--blue-ink); outline-offset: 2px;
+      }
+      textarea {
+        font: 12.5px/1.45 Consolas, monospace; width: 100%; padding: 8px 9px;
+        min-height: 70px; resize: vertical;
+        border: 1px solid var(--line); border-radius: 7px; background: #fff; color: var(--ink);
+      }
+      label.check { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+      select, input[type="text"] {
+        font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 7px;
+        background: #fff; color: var(--ink); min-width: 0;
+      }
+      .form { display: grid; grid-template-columns: 110px 1fr; gap: 8px 10px; align-items: center; margin-top: 4px; }
+      .form input[type="text"], .form select { width: 100%; }
+      .form .mono, .mono { font-family: Consolas, monospace; font-size: 12.5px; }
+      h2 + p { margin-top: 4px; }
+
+      /* The line at the top: what state things are in, and the one next thing to do. */
+      .status { display: flex; align-items: center; gap: 12px; }
+      .dot { width: 12px; height: 12px; border-radius: 50%; background: #c9c5bb; flex: none; }
+      .status.ready .dot { background: var(--ok); }
+      .status.todo .dot { background: var(--blue); }
+      .status.bad .dot { background: var(--bad); }
+      .status strong { display: block; font-size: 15px; }
+
+      /* A numbered step. The number turns into a tick when the step is done. */
+      .step { display: grid; grid-template-columns: 30px 1fr; column-gap: 12px; }
+      .num {
+        width: 30px; height: 30px; border-radius: 50%; grid-row: 1 / span 2;
+        display: flex; align-items: center; justify-content: center;
+        font-weight: 600; border: 2px solid var(--blue); color: var(--blue-ink); background: #fff;
+      }
+      .step.done .num { background: var(--ok); border-color: var(--ok); color: #fff; }
+      .step .head { min-height: 30px; display: flex; align-items: center; }
+      .step .body { grid-column: 2; margin-top: 4px; }
+      .step.wait { opacity: 0.55; }
+
+      .note { margin-top: 10px; padding: 9px 11px; border-radius: 7px; font-size: 13px; }
+      .note.warn { background: #fff4e0; color: var(--warn); }
+      .note.bad { background: #fde9e7; color: var(--bad); }
+      pre {
+        margin: 8px 0 0; padding: 10px; background: var(--bg); border: 1px solid var(--line);
+        border-radius: 7px; white-space: pre-wrap; overflow-wrap: anywhere;
+        font: 12.5px/1.45 Consolas, monospace;
+      }
+      details { margin-top: 14px; }
+      summary { cursor: pointer; color: var(--soft); }
+      ul.log { list-style: none; margin: 8px 0 0; padding: 0; max-height: 200px; overflow: auto; font-size: 12.5px; }
+      ul.log li { padding: 3px 0; border-bottom: 1px solid var(--line); display: flex; gap: 10px; }
+      ul.log time { color: var(--soft); flex: none; font-variant-numeric: tabular-nums; }
+      .empty { color: var(--soft); font-style: italic; }
+      .gap { margin-top: 8px; }
+</style>
+  </head>
+  <body>
+    <h1>Computer Access</h1>
+    <p class="soft">
+      Lets your Muse read files in folders you choose on this PC, over your private
+      Tailscale network. Nothing can be deleted and there is no open command line. Muse
+      can run only the commands you list below, and anything that needs your yes is
+      asked here on this PC.
+    </p>
+
+    <section>
+      <div id="status" class="status">
+        <span class="dot"></span>
+        <div class="grow">
+          <strong id="headline"></strong>
+          <span id="detail" class="soft small"></span>
+        </div>
+        <button id="setup-ts" hidden>Set up Tailscale</button>
+        <button id="toggle" class="plain" hidden></button>
+      </div>
+      <div id="notes"></div>
+    </section>
+
+    <section id="step1" class="step">
+      <div class="num">1</div>
+      <div class="head"><h2>Choose folders</h2></div>
+      <div class="body">
+        <p class="soft small">Muse sees only the folders listed here, and can only read them unless you choose otherwise.</p>
+        <div id="folders" class="list"></div>
+        <button id="add-folder">Add a folder…</button>
+      </div>
+    </section>
+
+    <section id="step2" class="step">
+      <div class="num">2</div>
+      <div class="head"><h2>Send Muse the setup message</h2></div>
+      <div class="body">
+        <p class="soft small">Copy the message, paste it into a chat with Muse and send it. Muse will reply with its key.</p>
+        <div class="row">
+          <button id="copy">Copy message for Muse</button>
+          <button id="show" class="text">See the message</button>
+        </div>
+        <pre id="instruction" hidden></pre>
+      </div>
+    </section>
+
+    <section id="step3" class="step">
+      <div class="num">3</div>
+      <div class="head"><h2>Paste Muse's reply</h2></div>
+      <div class="body">
+        <p class="soft small">Paste the whole reply here. MINNOWS picks out the key, which starts with <code>ssh-ed25519</code>.</p>
+        <div id="keys" class="list"></div>
+        <textarea id="pasted" placeholder="Paste Muse's reply here" aria-label="Muse's reply"></textarea>
+        <div class="gap"><button id="add-key">Add key</button></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Commands Muse may run</h2>
+      <p class="soft small">
+        Only what is listed here can be run, exactly as written, in the folder you pick.
+        Each is started as a program on its own, so nothing can be chained onto it.
+      </p>
+      <div id="commands" class="list"></div>
+      <div class="form">
+        <label for="c-name">Name</label>
+        <input id="c-name" type="text" placeholder="run-tests" spellcheck="false" />
+        <label for="c-line">Command</label>
+        <input id="c-line" type="text" class="mono" placeholder="git status" spellcheck="false" />
+        <label for="c-folder">Runs in</label>
+        <select id="c-folder"></select>
+        <label for="c-tier">Approval</label>
+        <select id="c-tier">
+          <option value="0">Runs without asking (reading and tests)</option>
+          <option value="1">Ask me once per session (builds, commit, push)</option>
+          <option value="2" selected>Ask me every time (deploys, installs)</option>
+        </select>
+        <span></span>
+        <label class="check small"><input id="c-extra" type="checkbox" /> Muse may add its own arguments (then it asks every time)</label>
+        <span></span>
+        <p class="soft small">A command in a folder where Muse can change files asks every time, because it could run something Muse wrote there.</p>
+        <span></span>
+        <div><button id="add-command" class="plain">Add command</button></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Screenshots</h2>
+      <p class="soft small">A picture of everything showing on your screens, sent to Muse when it asks. MINNOWS keeps no copy.</p>
+      <select id="screenshots">
+        <option value="off">Off</option>
+        <option value="ask">On, ask me every time</option>
+        <option value="free">On, without asking</option>
+      </select>
+    </section>
+
+    <section>
+      <h2>Approvals</h2>
+      <p class="soft small">
+        Questions appear in a small window on this PC and can only be answered here.
+        A question not answered in two minutes counts as no. "For this session" lasts
+        until MINNOWS is closed or 30 minutes pass without use.
+      </p>
+      <label class="check"><input id="every-time" type="checkbox" /> Ask me every time (no session approvals)</label>
+      <div id="session" class="soft small gap"></div>
+      <div class="gap"><button id="forget" class="plain">Forget session approvals now</button></div>
+    </section>
+
+    <details>
+      <summary>Activity</summary>
+      <ul id="activity" class="log"></ul>
+      <p class="small soft gap">
+        Everything asked for, allowed and refused is also kept in a file that is only ever added to.
+        <button id="open-log" class="text">Open the full log</button>
+      </p>
+    </details>
+
+    <script>
+      const call = (cmd, args) => window.__TAURI_INTERNALS__.invoke(cmd, args);
+      const $ = (id) => document.getElementById(id);
+      let view = null;
+      let problem = "";
+      let copied = false;
+
+      function el(tag, props = {}, children = []) {
+        const node = Object.assign(document.createElement(tag), props);
+        for (const child of [].concat(children)) node.append(child);
+        return node;
+      }
+
+      async function run(cmd, args) {
+        try {
+          problem = "";
+          view = await call(cmd, args);
+        } catch (err) {
+          problem = String(err);
+        }
+        draw();
+      }
+
+      // Rebuild a list only when what it shows has changed, so a menu the
+      // user has open is not pulled from under them.
+      const shown = {};
+      function fill(id, data, make) {
+        const now = JSON.stringify(data);
+        if (shown[id] === now) return;
+        shown[id] = now;
+        $(id).replaceChildren(...data.map(make));
+      }
+      const tierWords = ["Runs without asking", "Asks once per session", "Asks every time"];
+      const kindWords = (kind) =>
+        kind === "screenshot" ? "screenshots" : kind.startsWith("run:") ? "the command " + kind.slice(4) : "changing files in " + kind.slice(6);
+
+      function draw() {
+        if (!view) return;
+        const hasFolders = view.folders.length > 0;
+        const hasKeys = view.keys.length > 0;
+        const set = hasFolders && hasKeys;
+
+        // One headline, and the single next thing to do.
+        let kind = "todo", headline, detail;
+        if (view.error) {
+          kind = "bad"; headline = "Computer Access could not start"; detail = view.error;
+        } else if (!view.tailscale) {
+          headline = "Connect Tailscale first";
+          detail = "Muse reaches this PC over Tailscale, a free private network. Without it, MINNOWS still works as your Muse app, but Muse can't reach this PC.";
+        } else if (!hasFolders) {
+          headline = "Step 1: choose a folder to share"; detail = "Three short steps and Muse can read your files.";
+        } else if (!hasKeys) {
+          headline = copied ? "Step 3: paste Muse's reply" : "Step 2: send Muse the setup message";
+          detail = "Computer Access turns on by itself when the last step is done.";
+        } else if (view.running) {
+          kind = "ready"; headline = "Ready: Muse can connect"; detail = "Listening at " + view.address;
+        } else {
+          kind = "off"; headline = "Computer Access is off"; detail = "Everything is set up. Turn it on when you want Muse to connect.";
+        }
+        $("status").className = "status " + kind;
+        $("headline").textContent = headline;
+        $("detail").textContent = detail;
+        $("setup-ts").hidden = !!view.error || view.tailscale;
+        $("toggle").hidden = !set;
+        $("toggle").textContent = view.enabled ? "Turn off" : "Turn on";
+
+        const notes = [];
+        if (problem) notes.push(["bad", problem]);
+        $("notes").replaceChildren(...notes.map(([k, text]) => el("div", { className: "note " + k, textContent: text })));
+
+        $("step1").className = "step" + (hasFolders ? " done" : "");
+        $("step2").className = "step" + (hasKeys || copied ? " done" : "") + (hasFolders ? "" : " wait");
+        $("step3").className = "step" + (hasKeys ? " done" : "") + (hasFolders ? "" : " wait");
+        for (const step of ["step1", "step2", "step3"]) {
+          $(step).querySelector(".num").textContent = $(step).classList.contains("done") ? "✓" : step.slice(-1);
+        }
+
+        fill("folders", view.folders, (f) => {
+            const mode = el("select", { className: "small", ariaLabel: "What Muse may do in " + f.name }, [
+              el("option", { value: "read", textContent: "Read only" }),
+              el("option", { value: "ask", textContent: "Add and change files, ask me first" }),
+              el("option", { value: "free", textContent: "Add and change files freely" }),
+            ]);
+            mode.value = !f.writable ? "read" : f.ask_first ? "ask" : "free";
+            mode.addEventListener("change", () => run("la_set_writable", { name: f.name, mode: mode.value }));
+            const remove = el("button", { className: "plain", textContent: "Remove" });
+            remove.addEventListener("click", () => run("la_remove_folder", { name: f.name }));
+            return el("div", { className: "row" }, [
+              el("div", { className: "grow" }, [
+                el("div", { textContent: f.name }),
+                el("div", { className: "path", textContent: f.path }),
+              ]),
+              mode,
+              remove,
+            ]);
+          });
+        $("add-folder").textContent = hasFolders ? "Add another folder…" : "Add a folder…";
+        $("add-folder").className = hasFolders ? "plain" : "";
+
+        $("copy").disabled = $("show").disabled = !view.instruction;
+        $("copy").className = hasKeys ? "plain" : "";
+        $("instruction").textContent = view.instruction || "";
+
+        fill("keys", view.keys, (k) => {
+            const remove = el("button", { className: "plain", textContent: "Remove" });
+            remove.addEventListener("click", () => run("la_remove_key", { fingerprint: k.fingerprint }));
+            return el("div", { className: "row" }, [
+              el("div", { className: "grow" }, [
+                el("div", { textContent: k.label + " can connect" }),
+                el("div", { className: "path", textContent: k.fingerprint }),
+              ]),
+              remove,
+            ]);
+          });
+
+        fill("commands", view.commands, (c) => {
+          const tier = el("select", { className: "small", ariaLabel: "Approval for " + c.name },
+            tierWords.map((words, n) => el("option", { value: n, textContent: words, disabled: c.extra_args && n < 2 })));
+          const writable = view.folders.some((f) => f.writable && f.name.toLowerCase() === c.folder.toLowerCase());
+          tier.value = writable ? 2 : c.tier;
+          if (writable) tier.disabled = true;
+          tier.addEventListener("change", () => run("la_set_command_tier", { name: c.name, tier: Number(tier.value) }));
+          const remove = el("button", { className: "plain", textContent: "Remove" });
+          remove.addEventListener("click", () => run("la_remove_command", { name: c.name }));
+          return el("div", { className: "row" }, [
+            el("div", { className: "grow" }, [
+              el("div", { textContent: c.name + (c.extra_args ? "  (Muse may add arguments)" : "") }),
+              el("div", { className: "path mono", textContent: c.line }),
+              el("div", { className: "path", textContent: "Runs in " + c.folder + (writable ? " (Muse can change files there, so it asks every time)" : "") }),
+            ]),
+            tier,
+            remove,
+          ]);
+        });
+        fill("c-folder", view.folders.map((f) => f.name), (name) => el("option", { value: name, textContent: name }));
+        $("add-command").disabled = !hasFolders;
+        if (document.activeElement !== $("screenshots")) $("screenshots").value = view.screenshots;
+        $("every-time").checked = view.ask_every_time;
+        $("session").textContent = view.session.length
+          ? "Approved for this session: " + view.session.map(kindWords).join("; ") + "."
+          : "Nothing is approved for this session.";
+        $("forget").disabled = view.session.length === 0;
+        $("pasted").placeholder = hasKeys ? "To let another Muse in, paste its reply here" : "Paste Muse's reply here";
+        $("add-key").className = hasKeys ? "plain" : "";
+
+        $("activity").replaceChildren(
+          ...(view.activity.length
+            ? view.activity.map((a) =>
+                el("li", {}, [
+                  el("time", { textContent: new Date(a.at).toLocaleTimeString() }),
+                  el("span", { textContent: a.text }),
+                ])
+              )
+            : [el("li", { className: "empty", textContent: "Nothing yet." })])
+        );
+      }
+
+      $("setup-ts").addEventListener("click", () => call("la_guide_open", { what: "guide" }).catch((err) => { problem = String(err); draw(); }));
+      $("toggle").addEventListener("click", () => run("la_set_enabled", { enabled: !view.enabled }));
+      $("add-folder").addEventListener("click", () => run("la_add_folder"));
+      $("add-key").addEventListener("click", async () => {
+        await run("la_add_key", { pasted: $("pasted").value });
+        if (!problem) $("pasted").value = "";
+      });
+      $("add-command").addEventListener("click", async () => {
+        await run("la_add_command", {
+          name: $("c-name").value, folder: $("c-folder").value, line: $("c-line").value,
+          extraArgs: $("c-extra").checked, tier: Number($("c-tier").value),
+        });
+        if (!problem) { $("c-name").value = ""; $("c-line").value = ""; $("c-extra").checked = false; }
+        else window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+      $("screenshots").addEventListener("change", () => run("la_set_screenshots", { mode: $("screenshots").value }));
+      $("every-time").addEventListener("change", () => run("la_set_every_time", { everyTime: $("every-time").checked }));
+      $("forget").addEventListener("click", () => run("la_forget_session"));
+      $("open-log").addEventListener("click", () => call("la_open_log").catch((err) => { problem = String(err); draw(); }));
+      $("copy").addEventListener("click", async () => {
+        await navigator.clipboard.writeText($("instruction").textContent);
+        copied = true;
+        $("copy").textContent = "Copied";
+        setTimeout(() => ($("copy").textContent = "Copy message for Muse"), 1500);
+        draw();
+      });
+      $("show").addEventListener("click", () => {
+        const hidden = !$("instruction").hidden;
+        $("instruction").hidden = hidden;
+        $("show").textContent = hidden ? "See the message" : "Hide the message";
+      });
+
+      // Keep the state and the activity list fresh while the window is open.
+      async function refresh() {
+        try { view = await call("la_status"); } catch (err) { problem = String(err); }
+        draw();
+      }
+      refresh();
+      setInterval(refresh, 2000);
+    </script>
+  </body>
+</html>

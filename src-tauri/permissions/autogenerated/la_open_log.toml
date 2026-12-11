@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-la-open-log"
+description = "Enables the la_open_log command without any pre-configured scope."
+commands.allow = ["la_open_log"]
+
+[[permission]]
+identifier = "deny-la-open-log"
+description = "Denies the la_open_log command without any pre-configured scope."
+commands.deny = ["la_open_log"]

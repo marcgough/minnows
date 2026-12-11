@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-tc-set-config"
+description = "Enables the tc_set_config command without any pre-configured scope."
+commands.allow = ["tc_set_config"]
+
+[[permission]]
+identifier = "deny-tc-set-config"
+description = "Denies the tc_set_config command without any pre-configured scope."
+commands.deny = ["tc_set_config"]

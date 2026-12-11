@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "guide",
+  "description": "What MINNOWS's own setup guide window may do: read the Computer Access state, choose how screenshots work, and open Tailscale, its download page or the Computer Access window. Nothing else.",
+  "local": true,
+  "windows": ["guide"],
+  "permissions": ["allow-la-status", "allow-la-set-screenshots", "allow-la-guide-open"]
+}

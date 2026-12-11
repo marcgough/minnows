@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-la-set-every-time"
+description = "Enables the la_set_every_time command without any pre-configured scope."
+commands.allow = ["la_set_every_time"]
+
+[[permission]]
+identifier = "deny-la-set-every-time"
+description = "Denies the la_set_every_time command without any pre-configured scope."
+commands.deny = ["la_set_every_time"]

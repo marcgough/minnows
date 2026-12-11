@@ -1,0 +1,21 @@
+MINNOWS
+Copyright 2026 Marc Gough
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+MINNOWS is an independent open source project. It is not made by, affiliated
+with, endorsed by or sponsored by Meta. "Muse" and "Meta" are trademarks of
+their owner and are used only to say what the app works with. The MINNOWS name
+and flying fish logo are not licensed under Apache 2.0 (see section 6 of the
+licence).
+
+This product includes third-party material:
+
+- Prompt SemiBold, copyright (c) 2015 Cadson Demak. SIL Open Font License 1.1,
+  in ui/fonts/OFL-Prompt.txt.
+- Montserrat SemiBold, copyright 2011 The Montserrat Project Authors. SIL Open
+  Font License 1.1, in ui/fonts/OFL-Montserrat.txt.
+- The folder icon in the title bar is an outline of a Material Icons glyph by
+  Google, under the Apache License 2.0.
+- The pin, arrow and refresh icons in the title bar are outlines of Font Awesome
+  4.7 glyphs by Dave Gandy, under the SIL Open Font License 1.1.

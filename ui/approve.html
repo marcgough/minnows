@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>MINNOWS: approve?</title>
+    <style>
+      :root { --bg: #f2f2f0; --ink: #000000; --soft: #6b6f76; --line: #e2ded4; --bad: #b3261e; }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; }
+      body {
+        font: 14px/1.5 "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--ink);
+        padding: 20px 22px; display: flex; flex-direction: column; user-select: none; cursor: default;
+      }
+      h1 { font-size: 19px; margin: 0 0 2px; }
+      .soft { color: var(--soft); }
+      .small { font-size: 12.5px; }
+      dl { margin: 14px 0 0; display: grid; grid-template-columns: 84px 1fr; gap: 6px 10px; }
+      dt { color: var(--soft); }
+      dd { margin: 0; overflow-wrap: anywhere; }
+      /* The exact thing, in full: it wraps and scrolls, and is never cut short. */
+      pre {
+        margin: 12px 0 0; padding: 10px 12px; background: #fff; border: 1px solid var(--ink);
+        border-radius: 7px; white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto;
+        font: 13px/1.45 Consolas, monospace; flex: 1; min-height: 60px; user-select: text; cursor: text;
+      }
+      #note { margin-top: 10px; }
+      .tier { display: inline-block; padding: 1px 8px; border: 1px solid var(--ink); border-radius: 20px; font-size: 12px; margin-left: 8px; vertical-align: 2px; }
+      .buttons { display: flex; gap: 10px; margin-top: 14px; }
+      button {
+        font: inherit; padding: 8px 14px; border-radius: 7px; cursor: pointer;
+        border: 1px solid var(--ink); background: #fff; color: var(--ink);
+      }
+      #deny { margin-left: auto; background: var(--ink); color: #fff; }
+      button:disabled { opacity: 0.45; cursor: default; }
+      button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+      #foot { margin-top: 10px; display: flex; justify-content: space-between; }
+    </style>
+  </head>
+  <body>
+    <h1><span id="what"></span><span id="tier" class="tier"></span></h1>
+    <div class="soft small"><span id="who"></span> is asking. Nothing happens unless you approve it here.</div>
+    <pre id="exact"></pre>
+    <dl>
+      <dt id="project-label">Project</dt><dd id="project"></dd>
+      <dt id="folder-label">Folder</dt><dd id="folder"></dd>
+    </dl>
+    <div id="note" class="small"></div>
+    <div class="buttons">
+      <button id="once">Approve once</button>
+      <button id="session">Approve for this session</button>
+      <button id="deny">Deny</button>
+    </div>
+    <div id="foot" class="soft small"><span id="left"></span><span id="waiting"></span></div>
+
+    <script>
+      const call = (cmd, args) => window.__TAURI_INTERNALS__.invoke(cmd, args);
+      const $ = (id) => document.getElementById(id);
+      let current = null;
+
+      function draw(p) {
+        if (!p) {
+          // Clear the old question so it never shows while the next one loads.
+          if (current) for (const key of ["what", "tier", "exact", "project", "folder", "note", "left", "waiting"]) $(key).textContent = "";
+          current = null;
+          return;
+        }
+        if (!current || current.id !== p.id) {
+          $("what").textContent = p.what;
+          $("tier").textContent = p.session_offered ? "Asked once per session" : "Asked every time";
+          $("who").textContent = p.who || "Muse";
+          $("exact").textContent = p.exact;
+          for (const key of ["project", "folder"]) {
+            $(key).textContent = p[key];
+            $(key).hidden = $(key + "-label").hidden = !p[key];
+          }
+          $("note").textContent = p.note;
+          $("session").hidden = !p.session_offered;
+          // Deny is the button under the Enter key, so a stray key press is a no.
+          $("deny").focus();
+          // A click meant for the last question must not answer this one.
+          for (const id of ["once", "session"]) {
+            $(id).disabled = true;
+            setTimeout(() => { $(id).disabled = false; }, 1000);
+          }
+        }
+        current = p;
+        $("left").textContent = "Counts as no in " + p.seconds_left + " s";
+        $("waiting").textContent = p.waiting ? p.waiting + " more waiting" : "";
+      }
+
+      const answer = (how) => {
+        if (current) call("ap_answer", { id: current.id, answer: how });
+      };
+      $("once").addEventListener("click", () => answer("once"));
+      $("session").addEventListener("click", () => answer("session"));
+      $("deny").addEventListener("click", () => answer("deny"));
+      document.addEventListener("contextmenu", (e) => e.preventDefault());
+
+      const check = () => call("ap_pending").then(draw).catch(() => {});
+      check();
+      setInterval(check, 400);
+    </script>
+  </body>
+</html>
