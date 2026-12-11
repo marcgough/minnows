@@ -6,14 +6,13 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod links;
 mod local_access;
-mod teamchat;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use tauri::utils::config::{Csp, CspDirectiveSources};
 use tauri::{
-    menu::{CheckMenuItem, Menu, MenuItem},
+    menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     webview::WebviewBuilder,
     window::WindowBuilder,
@@ -22,10 +21,9 @@ use tauri::{
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
 const HOME_URL: &str = "https://muse.ai/";
-pub(crate) const MAIN: &str = "main";
-/// The main window holds three views: MINNOWS's own title bar on top, the
-/// website underneath, and Team Chat docked at the bottom when it is on.
-/// Only the title bar may call `bar_action`.
+const MAIN: &str = "main";
+/// The main window holds two views: MINNOWS's own title bar on top and the
+/// website underneath. Only the title bar may call `bar_action`.
 const BAR: &str = "bar";
 pub(crate) const SITE: &str = "site";
 const BAR_HEIGHT: f64 = 73.0;
@@ -41,9 +39,8 @@ fn show_main(app: &AppHandle) {
     }
 }
 
-/// Keep the title bar across the top, the website filling the middle, and
-/// Team Chat docked at the bottom when it is on.
-pub(crate) fn layout(window: &tauri::Window) {
+/// Keep the title bar across the top and the website filling the rest.
+fn layout(window: &tauri::Window) {
     let Ok(size) = window.inner_size() else {
         return;
     };
@@ -53,16 +50,11 @@ pub(crate) fn layout(window: &tauri::Window) {
         let _ = bar.set_position(LogicalPosition::new(0.0, 0.0));
         let _ = bar.set_size(LogicalSize::new(size.width, BAR_HEIGHT));
     }
-    let chat_height = teamchat::chat_height(app, size.height);
-    if let Some(chat) = app.get_webview(teamchat::CHAT_LABEL) {
-        let _ = chat.set_position(LogicalPosition::new(0.0, size.height - chat_height));
-        let _ = chat.set_size(LogicalSize::new(size.width, chat_height));
-    }
     if let Some(site) = app.get_webview(SITE) {
         let _ = site.set_position(LogicalPosition::new(0.0, BAR_HEIGHT));
         let _ = site.set_size(LogicalSize::new(
             size.width,
-            (size.height - BAR_HEIGHT - chat_height).max(0.0),
+            (size.height - BAR_HEIGHT).max(0.0),
         ));
     }
 }
@@ -170,36 +162,6 @@ fn move_from_old_name(app: &tauri::AppHandle) {
     }
 }
 
-/// Build the tray menu. The Team Chat item is a checkbox whose tick follows
-/// the saved setting; the menu is rebuilt when the setting changes, so the
-/// tick stays in step with the panel.
-fn build_tray_menu(
-    app: &AppHandle,
-    teamchat_enabled: bool,
-) -> Result<Menu<tauri::Wry>, tauri::Error> {
-    let menu = Menu::new(app)?;
-    let open = MenuItem::with_id(app, "open", "Open MINNOWS", true, None::<&str>)?;
-    let reload = MenuItem::with_id(app, "reload", "Reload", true, None::<&str>)?;
-    let home = MenuItem::with_id(app, "home", "Back to start page", true, None::<&str>)?;
-    let local = MenuItem::with_id(app, "local", "Computer Access...", true, None::<&str>)?;
-    let teamchat = CheckMenuItem::with_id(
-        app,
-        "teamchat",
-        "Team Chat",
-        true,
-        teamchat_enabled,
-        None::<&str>,
-    )?;
-    let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-    menu.append(&open)?;
-    menu.append(&reload)?;
-    menu.append(&home)?;
-    menu.append(&local)?;
-    menu.append(&teamchat)?;
-    menu.append(&quit)?;
-    Ok(menu)
-}
-
 fn main() {
     // If start-up fails, leave the reason where it can be found: the app has
     // no console window to print it to.
@@ -218,9 +180,6 @@ fn main() {
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             bar_action,
-            teamchat::tc_get_config,
-            teamchat::tc_set_config,
-            teamchat::tc_mode,
             local_access::la_status,
             local_access::la_set_enabled,
             local_access::la_add_folder,
@@ -250,7 +209,6 @@ fn main() {
         )
         .setup(|app| {
             move_from_old_name(app.handle());
-            teamchat::init(app.handle())?;
             let url: tauri::Url = HOME_URL.parse().expect("HOME_URL is a valid URL");
             // No Windows title bar: MINNOWS draws its own, taller one (ui/bar.html)
             // with the logo, its functions and the window buttons.
@@ -270,91 +228,33 @@ fn main() {
                 )
                 .map_err(|e| format!("could not create the title bar: {e}"))?;
             // The website: external links and OAuth flows are diverted, never
-            // swallowed (see teamchat::handle_navigation / handle_new_window).
+            // swallowed (see links::handle_navigation / handle_new_window).
             let app_handle = app.handle().clone();
             window
                 .add_child(
                     WebviewBuilder::new(SITE, WebviewUrl::External(url))
                         .on_navigation({
                             let app = app_handle.clone();
-                            move |nav_url| {
-                                teamchat::handle_navigation(
-                                    &app,
-                                    teamchat::NavSource::Site,
-                                    nav_url,
-                                )
-                            }
+                            move |nav_url| links::handle_navigation(&app, nav_url)
                         })
                         .on_new_window({
                             let app = app_handle.clone();
                             move |new_url, features| {
-                                teamchat::handle_new_window(&app, &new_url, features)
+                                links::handle_new_window(&app, &new_url, features)
                             }
                         }),
                     LogicalPosition::new(0.0, BAR_HEIGHT),
                     LogicalSize::new(width, height - BAR_HEIGHT),
                 )
                 .map_err(|e| format!("could not open the website: {e}"))?;
-            // Team Chat: created at startup but hidden while it is off, so
-            // turning it on from the tray never has to create a webview in
-            // an event handler. Its config (including the bot key) is
-            // injected before any page script runs.
-            let init_script = teamchat::init_script(app.handle());
-            let chat = window
-                .add_child(
-                    WebviewBuilder::new(
-                        teamchat::CHAT_LABEL,
-                        WebviewUrl::App("team-chat.html".into()),
-                    )
-                    .initialization_script(&init_script)
-                    .on_web_resource_request(|_request, response| {
-                        // Scope the https: connect-src widening to this
-                        // webview only. The app-wide CSP (tauri.conf.json)
-                        // no longer allows https: anywhere; this adds it
-                        // back for the Team Chat page alone, so it can
-                        // reach its Zulip server. Every other local page
-                        // keeps the tight policy.
-                        if let Some(csp) = response.headers_mut().get_mut("Content-Security-Policy")
-                        {
-                            if let Ok(text) = csp.to_str() {
-                                let mut map: std::collections::HashMap<
-                                    String,
-                                    CspDirectiveSources,
-                                > = Csp::Policy(text.to_string()).into();
-                                let entry = map.entry("connect-src".to_string()).or_default();
-                                if !entry.contains("https:") {
-                                    entry.push("https:");
-                                }
-                                if let Ok(value) = tauri::http::header::HeaderValue::from_str(
-                                    &Csp::from(map).to_string(),
-                                ) {
-                                    *csp = value;
-                                }
-                            }
-                        }
-                    })
-                    .on_navigation({
-                        let app = app_handle.clone();
-                        move |nav_url| {
-                            teamchat::handle_navigation(&app, teamchat::NavSource::Chat, nav_url)
-                        }
-                    })
-                    .on_new_window({
-                        let app = app_handle.clone();
-                        move |new_url, features| {
-                            teamchat::handle_new_window(&app, &new_url, features)
-                        }
-                    }),
-                    LogicalPosition::new(0.0, height),
-                    LogicalSize::new(width, 0.0),
-                )
-                .map_err(|e| format!("could not create Team Chat: {e}"))?;
-            if !teamchat::is_enabled(app.handle()) {
-                let _ = chat.hide();
-            }
             layout(&window);
 
-            let menu = build_tray_menu(app.handle(), teamchat::is_enabled(app.handle()))?;
+            let open = MenuItem::with_id(app, "open", "Open MINNOWS", true, None::<&str>)?;
+            let reload = MenuItem::with_id(app, "reload", "Reload", true, None::<&str>)?;
+            let home = MenuItem::with_id(app, "home", "Back to start page", true, None::<&str>)?;
+            let local = MenuItem::with_id(app, "local", "Computer Access...", true, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&open, &reload, &home, &local, &quit])?;
 
             let mut tray = TrayIconBuilder::with_id("tray")
                 .tooltip("MINNOWS")
@@ -376,17 +276,6 @@ fn main() {
                         show_main(app);
                     }
                     "local" => local_access::open_window(app),
-                    "teamchat" => {
-                        // Flip the saved setting, show or hide the panel,
-                        // and rebuild the menu so the checkbox follows it.
-                        if let Ok(enabled) = teamchat::toggle_enabled(app) {
-                            if let Some(tray) = app.tray_by_id("tray") {
-                                if let Ok(menu) = build_tray_menu(app, enabled) {
-                                    let _ = tray.set_menu(Some(menu));
-                                }
-                            }
-                        }
-                    }
                     "quit" => app.exit(0),
                     _ => {}
                 })

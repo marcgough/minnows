@@ -27,10 +27,6 @@ const ICONS = app.isPackaged
   ? path.join(process.resourcesPath, 'icons')
   : path.join(__dirname, '..', 'src-tauri', 'icons');
 const PRELOAD = path.join(__dirname, 'own-preload.js');
-const CHAT_PRELOAD = path.join(__dirname, 'team-chat-preload.js');
-// Team Chat's client: the standalone Team Chat page, kept
-// in ui/ with MINNOWS's other pages (see electron/team-chat-preload.js).
-const CHAT_FILE = path.join(UI, 'team-chat.html');
 // The same settings folder as the Windows (Tauri) app, so what is shared,
 // the keys and the audit log carry over.
 const SETTINGS_DIR = path.join(app.getPath('appData'), 'dev.minnows.desktop');
@@ -52,73 +48,18 @@ app.userAgentFallback = app.userAgentFallback
 let win = null;
 let bar = null;
 let site = null;
-let chat = null;
 let tray = null;
 let pinned = false;
 let quitting = false;
 let core = null;
-// Team Chat: off until turned on from the tray menu, and the choice is
-// remembered. Its resting state is the docked strip; expanded is the full
-// client. The strip's height comes from the panel itself (see
-// team-chat-preload.js); 136 is the fallback until it reports.
-const CHAT_SETTINGS = path.join(SETTINGS_DIR, 'team-chat.json');
-let chatVisible = false;
-let chatExpanded = false;
-let chatDockedHeight = 136;
 // MINNOWS's own windows, by name: settings, guide, approval.
 const own = {};
-
-function chatHeight(bounds) {
-  if (!chatVisible) return 0;
-  if (chatExpanded) return Math.max(320, Math.floor(bounds.height * 0.55));
-  return chatDockedHeight;
-}
 
 function layout() {
   if (!win) return;
   const { width, height } = win.getContentBounds();
-  const ch = chatHeight({ width, height });
   bar.setBounds({ x: 0, y: 0, width, height: BAR_HEIGHT });
-  site.setBounds({ x: 0, y: BAR_HEIGHT, width, height: Math.max(0, height - BAR_HEIGHT - ch) });
-  if (chat) chat.setBounds({ x: 0, y: height - ch, width, height: ch });
-}
-
-function loadChatVisible() {
-  try {
-    return JSON.parse(fs.readFileSync(CHAT_SETTINGS, 'utf8')).visible === true;
-  } catch {
-    return false;
-  }
-}
-
-function setChatVisible(visible) {
-  chatVisible = visible;
-  try {
-    fs.writeFileSync(CHAT_SETTINGS, JSON.stringify({ visible }));
-  } catch (error) {
-    console.error(`MINNOWS: could not save the Team Chat setting: ${error.message}`);
-  }
-  if (visible && !chat) createChat();
-  layout();
-}
-
-// Team Chat: a bottom-docked strip (the client's own docked view) that
-// expands to the full client. It is made only once Team Chat is turned on,
-// so nothing loads or connects before then. It gets no access to the Muse
-// page and talks to the main process only through its preload (see
-// team-chat-preload.js), which reports the docked/expanded mode. Links open
-// in the browser, as in MINNOWS's own windows.
-function createChat() {
-  chat = new WebContentsView({
-    webPreferences: { preload: CHAT_PRELOAD, contextIsolation: true, sandbox: true },
-  });
-  win.contentView.addChildView(chat);
-  chat.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:\/\//.test(url)) shell.openExternal(url);
-    return { action: 'deny' };
-  });
-  chat.webContents.on('will-navigate', (event) => event.preventDefault());
-  chat.webContents.loadFile(CHAT_FILE);
+  site.setBounds({ x: 0, y: BAR_HEIGHT, width, height: Math.max(0, height - BAR_HEIGHT) });
 }
 
 function showMain() {
@@ -157,7 +98,6 @@ function createWindow() {
   win.contentView.addChildView(site);
   win.contentView.addChildView(bar);
 
-  if (chatVisible) createChat();
   layout();
   win.on('resize', layout);
 
@@ -352,7 +292,6 @@ async function guideOpen(what) {
 // so it cannot ask at all; this list keeps each window to its own job.
 const ALLOWED = {
   bar: ['bar_action'],
-  chat: ['teamchat_mode'],
   settings: [
     'la_status', 'la_set_enabled', 'la_add_folder', 'la_remove_folder', 'la_set_writable',
     'la_add_key', 'la_remove_key', 'la_add_command', 'la_remove_command', 'la_set_command_tier',
@@ -374,23 +313,12 @@ const PASSED_ON = {
 
 function whoIsAsking(sender) {
   if (bar && sender === bar.webContents) return 'bar';
-  if (chat && sender === chat.webContents) return 'chat';
   return Object.keys(own).find((name) => own[name] && !own[name].isDestroyed()
     && own[name].webContents === sender);
 }
 
 async function handle(who, command, args) {
   if (command === 'bar_action') return barAction(String(args.action));
-  if (command === 'teamchat_mode') {
-    // The panel reports its own docked/expanded mode (see
-    // team-chat-preload.js); the main process just resizes to match.
-    chatExpanded = !args.docked;
-    if (typeof args.stripHeight === 'number' && args.stripHeight > 0) {
-      chatDockedHeight = args.stripHeight;
-    }
-    layout();
-    return { expanded: chatExpanded };
-  }
   if (command === 'la_guide_open') return guideOpen(String(args.what));
   if (command === 'la_add_folder') {
     const picked = await dialog.showOpenDialog(own.settings, {
@@ -425,12 +353,6 @@ function createTray() {
   tray.setToolTip('MINNOWS');
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Open MINNOWS', click: showMain },
-    {
-      label: 'Team Chat',
-      type: 'checkbox',
-      checked: chatVisible,
-      click: (item) => setChatVisible(item.checked),
-    },
     { label: 'Reload', click: () => site.webContents.reload() },
     { label: 'Back to start page', click: () => { site.webContents.loadURL(HOME_URL); showMain(); } },
     { type: 'separator' },
@@ -450,7 +372,6 @@ if (!app.requestSingleInstanceLock()) {
     Menu.setApplicationMenu(null);
     fs.mkdirSync(SETTINGS_DIR, { recursive: true });
     core = new Core(app, SETTINGS_DIR, showApproval);
-    chatVisible = loadChatVisible();
     if (core.error) console.error(`MINNOWS: ${core.error}`);
     createWindow();
     createApproval();

@@ -4,9 +4,6 @@ fn main() {
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(
         tauri_build::AppManifest::new().commands(&[
             "bar_action",
-            "tc_get_config",
-            "tc_set_config",
-            "tc_mode",
             "la_status",
             "la_set_enabled",
             "la_add_folder",

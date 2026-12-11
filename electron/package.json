@@ -2,7 +2,7 @@
   "name": "minnows",
   "productName": "MINNOWS",
   "private": true,
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "MINNOWS: Muse as a desktop app, on Windows and Linux. Unofficial.",
   "license": "Apache-2.0",
   "homepage": "https://minnows.dev",
@@ -21,7 +21,7 @@
     "productName": "MINNOWS",
     "copyright": "MINNOWS contributors. Unofficial; not made by Meta.",
     "directories": { "output": "dist", "buildResources": "build" },
-    "files": ["main.js", "core.js", "own-preload.js", "team-chat-preload.js", "package.json"],
+    "files": ["main.js", "core.js", "own-preload.js", "package.json"],
     "extraResources": [
       { "from": "../ui", "to": "ui" },
       { "from": "../src-tauri/icons/tray.png", "to": "icons/tray.png" },
