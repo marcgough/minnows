@@ -97,8 +97,33 @@ pub fn classify_new_window(url_str: &str) -> LinkAction {
     LinkAction::External
 }
 
+/// Windows-only: let the system browser take the foreground after we open
+/// a link. The opener hands the URL to the browser, but Windows' foreground
+/// lock can leave the browser on another virtual desktop while MINNOWS
+/// stays in front, so the user never sees the page they asked for. MINNOWS
+/// is the foreground app when the user taps a link, so it may grant the
+/// browser permission to bring its window forward (and switch desktops).
+/// Declared directly against user32, so no new crate dependency is needed.
+#[cfg(target_os = "windows")]
+mod foreground {
+    /// Allow any process to set the foreground window.
+    pub fn allow_browser_foreground() {
+        // ASFW_ANY = (DWORD)-1.
+        const ASFW_ANY: u32 = 0xFFFF_FFFF;
+        #[link(name = "user32")]
+        extern "C" {
+            fn AllowSetForegroundWindow(dw_process_id: u32) -> i32;
+        }
+        unsafe {
+            let _ = AllowSetForegroundWindow(ASFW_ANY);
+        }
+    }
+}
+
 /// Open a URL in the system browser (the opener plugin).
 pub fn open_external(app: &AppHandle, url: &str) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    foreground::allow_browser_foreground();
     app.opener()
         .open_url(url, None::<&str>)
         .map_err(|err| format!("could not open the browser: {err}"))
