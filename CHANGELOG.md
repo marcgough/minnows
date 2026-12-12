@@ -3,6 +3,11 @@
 What changed in each release. Windows and Linux are released separately:
 Windows versions are `0.1.x`, Linux versions are `0.2.x`.
 
+## Windows 0.1.5
+
+- Fixed links not opening at all in 0.1.4. Links open in your browser again,
+  and MINNOWS still asks Windows to bring the browser to the front.
+
 ## Windows 0.1.4
 
 - Links opened from MINNOWS now bring your browser to the front, instead of
