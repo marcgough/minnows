@@ -122,11 +122,18 @@ mod foreground {
 
 /// Open a URL in the system browser (the opener plugin).
 pub fn open_external(app: &AppHandle, url: &str) -> Result<(), String> {
+    // Open the link first. This is the essential action and must never be
+    // blocked by the best-effort focus grant below: in 0.1.4 the grant ran
+    // first and links stopped opening at all.
+    let result = app
+        .opener()
+        .open_url(url, None::<&str>)
+        .map_err(|err| format!("could not open the browser: {err}"));
+    // Best effort: let the browser come to the front. Granted after opening
+    // so it can never prevent the link from opening.
     #[cfg(target_os = "windows")]
     foreground::allow_browser_foreground();
-    app.opener()
-        .open_url(url, None::<&str>)
-        .map_err(|err| format!("could not open the browser: {err}"))
+    result
 }
 
 static POPUP_COUNTER: AtomicU64 = AtomicU64::new(0);

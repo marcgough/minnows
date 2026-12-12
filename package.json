@@ -1,7 +1,7 @@
 {
   "name": "minnows",
   "private": true,
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "MINNOWS: a small, useful desktop app for Muse on Windows and Linux. Unofficial.",
   "license": "Apache-2.0",
   "homepage": "https://minnows.dev",
