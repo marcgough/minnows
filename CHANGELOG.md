@@ -3,8 +3,10 @@
 What changed in each release. Windows and Linux are released separately:
 Windows versions are `0.1.x`, Linux versions are `0.2.x`.
 
-## Next release
+## Windows 0.1.4
 
+- Links opened from MINNOWS now bring your browser to the front, instead of
+  opening unseen behind MINNOWS or on another desktop.
 - Pin is no longer on the title bar. Keep on top is in the tray menu instead,
   so the MINNOWS name stays visible in narrower windows.
 - Documentation for anyone building on MINNOWS: [docs/](docs/), issue and pull
